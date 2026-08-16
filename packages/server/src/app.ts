@@ -21,6 +21,7 @@ import {
   socketPathFor,
   type Ack,
   type ClientToServerEvents,
+  type DragPayload,
   type GameEvent,
   type ServerToClientEvents,
 } from '@puzzlotom/engine';
@@ -30,6 +31,14 @@ import { RoomError, RoomManager, type Room } from './rooms.js';
 export const SOCKET_PATH = socketPathFor(process.env);
 
 const SWEEP_MS = 30_000;
+
+/**
+ * Cadence de diffusion des glissements.
+ *
+ * Vingt par seconde : l'œil ne distingue pas mieux sur un objet qui glisse, et
+ * le client interpole entre deux trames.
+ */
+const DRAG_BEAT_MS = 50;
 
 function fail(message: string, code?: string): Ack<never> {
   return code === undefined ? { ok: false, error: message } : { ok: false, error: message, code };
@@ -53,6 +62,9 @@ export function createPuzzlotomServer(): HttpServer {
   });
 
   const mgr = new RoomManager();
+
+  /** Les glissements retenus, par table puis par pièce. Vidés à chaque battement. */
+  const drags = new Map<string, Map<number, DragPayload>>();
 
   /** Envoie l'état à chaque joueur connecté de la table. */
   const push = (room: Room, events: GameEvent[] = []): void => {
@@ -128,6 +140,11 @@ export function createPuzzlotomServer(): HttpServer {
      * Le joueur qui glisse voit déjà sa pièce bouger chez lui ; ce message
      * n'existe que pour que les autres la voient bouger aussi. Une perte n'a
      * aucune conséquence, la position juste arrivera au lâcher.
+     *
+     * Rien n'est relayé ici : la position est simplement retenue, et le
+     * battement l'enverra. Relayer à la réception paraît plus direct et coûte
+     * beaucoup plus cher — huit joueurs qui glissent produisent alors cent
+     * soixante messages par seconde au lieu de vingt, pour la même information.
      */
     socket.on('game:drag', (payload) => {
       const found = mgr.locate(socket.id);
@@ -136,14 +153,16 @@ export function createPuzzlotomServer(): HttpServer {
       if (room.game === null) return;
 
       const piece = room.game.pieces[payload?.piece ?? -1];
-      // On ne relaie que ce que ce joueur tient vraiment : sinon n'importe qui
+      // On ne retient que ce que ce joueur tient vraiment : sinon n'importe qui
       // pourrait faire danser les pièces des autres sur leur écran.
       if (piece === undefined || room.game.held[piece.group] !== player.id) return;
 
-      const drag = { piece: piece.id, x: payload.x, y: payload.y, by: player.id };
-      for (const socketId of mgr.audience(room)) {
-        if (socketId !== socket.id) io.to(socketId).emit('drag', drag);
+      let pending = drags.get(room.code);
+      if (pending === undefined) {
+        pending = new Map();
+        drags.set(room.code, pending);
       }
+      pending.set(piece.id, { piece: piece.id, x: payload.x, y: payload.y, by: player.id });
     });
 
     socket.on('room:leave', (_payload, ack) => {
@@ -157,6 +176,39 @@ export function createPuzzlotomServer(): HttpServer {
       if (room) push(room);
     });
   });
+
+  /**
+   * Le battement des glissements.
+   *
+   * Vingt fois par seconde, on envoie à chaque table les positions retenues
+   * depuis le dernier tour — une seule trame pour toute la salle, quel que
+   * soit le nombre de joueurs qui bougent des pièces. Et quand personne ne
+   * bouge, il n'envoie rien : une table ouverte toute la journée ne coûte
+   * aucun message.
+   */
+  const beat = setInterval(() => {
+    for (const [code, pending] of drags) {
+      if (pending.size === 0) continue;
+      const room = mgr.getRoom(code);
+      if (room === undefined) {
+        drags.delete(code);
+        continue;
+      }
+      const frames = [...pending.values()];
+      pending.clear();
+      for (const socketId of mgr.audience(room)) {
+        for (const frame of frames) {
+          // Chacun voit bouger les pièces des autres, jamais les siennes :
+          // les siennes sont déjà sous son doigt, et les réécrire les ferait
+          // sauter d'une trame de retard.
+          if (frame.by !== room.players.find((p) => p.socketId === socketId)?.id) {
+            io.to(socketId).volatile.emit('drag', frame);
+          }
+        }
+      }
+    }
+  }, DRAG_BEAT_MS);
+  beat.unref?.();
 
   const sweeper = setInterval(() => {
     for (const room of mgr.sweep()) push(room);

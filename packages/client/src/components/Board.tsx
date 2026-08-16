@@ -125,7 +125,10 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
       // sous les pièces qu'il traverse.
       for (const id of ids) {
         const node = nodes.current.get(id);
-        if (node !== undefined) node.style.zIndex = '900';
+        if (node !== undefined) {
+          node.style.zIndex = '900';
+          node.classList.add('piece--lifted');
+        }
       }
     },
     [game.pieces, playerId],
@@ -153,7 +156,10 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
 
       for (const id of state.ids) {
         const node = nodes.current.get(id);
-        if (node !== undefined) node.style.zIndex = '';
+        if (node !== undefined) {
+          node.style.zIndex = '';
+          node.classList.remove('piece--lifted');
+        }
       }
 
       const to = { x: state.originX + state.dx, y: state.originY + state.dy };

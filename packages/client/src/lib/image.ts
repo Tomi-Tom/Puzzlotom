@@ -35,6 +35,12 @@ const QUALITY = 0.82;
 /** Ce qu'un fichier a le droit de peser avant d'être ouvert. */
 export const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 
+/** En deçà, il n'y a plus assez de pixels pour distinguer les pièces. */
+export const MIN_LONG_SIDE = 800;
+
+/** Au-delà, la grille dégénère : un panorama ne se découpe pas en carrés. */
+export const MAX_ASPECT = 3;
+
 /**
  * Les types acceptés.
  *
@@ -118,6 +124,24 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
   const width = 'width' in source ? source.width : 0;
   const height = 'height' in source ? source.height : 0;
   if (width < 2 || height < 2) throw new ImageError('Cette image est vide ou illisible.');
+
+  /*
+   * Deux refus qui valent mieux qu'un puzzle raté.
+   *
+   * Une image de deux cents pixels découpée en cinq cents donne sept pixels par
+   * pièce : ce n'est plus un puzzle, c'est une mosaïque de bouillie. Et un
+   * panorama au-delà de trois pour un ne se découpe pas en cellules carrées —
+   * la grille dégénère en une bande d'une seule ligne.
+   */
+  if (Math.max(width, height) < MIN_LONG_SIDE) {
+    throw new ImageError(
+      `Cette image est trop petite (${String(width)} × ${String(height)}). Il en faut une d’au moins ${String(MIN_LONG_SIDE)} pixels.`,
+    );
+  }
+  const shape = Math.max(width / height, height / width);
+  if (shape > MAX_ASPECT) {
+    throw new ImageError('Cette image est trop allongée : les pièces ne pourraient pas rester carrées.');
+  }
 
   // Une image plus petite que la cible n'est jamais agrandie : agrandir ne
   // rajoute pas de détail, cela ne fait que peser plus lourd.

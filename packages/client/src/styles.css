@@ -537,23 +537,37 @@ body {
   left: 0;
   will-change: transform;
   cursor: grab;
-  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
+}
+
+/**
+ * L'ombre ne suit que ce qui bouge.
+ *
+ * Une ombre portée par pièce paraît anodine ; mesurée, elle multiplie par onze
+ * le temps de tracé d'une image — six millisecondes deviennent soixante-dix sur
+ * un millier de pièces, et le jeu passe sous les vingt images par seconde. Or
+ * elle ne sert qu'à une chose : dire quelle pièce est soulevée. On la réserve
+ * donc aux quelques pièces réellement en vol, et les autres se détachent par un
+ * simple liseré, qui ne coûte rien.
+ */
+.piece--lifted {
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.6));
 }
 
 .piece:active {
   cursor: grabbing;
 }
 
-/** Une pièce posée ne se prend plus, et ne porte plus d'ombre : elle est dedans. */
+/** Une pièce posée ne se prend plus : elle fait partie du tableau. */
 .piece--placed {
-  filter: none;
   pointer-events: none;
 }
 
 /** Une pièce tenue par quelqu'un d'autre : son contour prend sa couleur. */
 .piece--held {
   cursor: not-allowed;
-  filter: drop-shadow(0 0 3px var(--held-color)) drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
+  outline: 2px solid var(--held-color);
+  outline-offset: -6px;
+  border-radius: 6px;
 }
 
 .piece-svg {

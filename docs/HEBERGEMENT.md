@@ -57,3 +57,42 @@ Hors Vercel, le serveur bascule seul sur `/socket.io`, et le client suit.
   relayés et oubliés. Le seul état qui compte est celui des pièces lâchées, ce
   qui limite ce qu'une reprise doit reconstruire.
 - Le client **redemande la table** à chaque reconnexion, avec son jeton.
+
+## Ce que l'étude a dit d'autre, et qui n'est pas encore fait
+
+Huit agents ont étudié le jeu avant sa construction, bancs d'essai à l'appui.
+Trois de leurs conclusions ont été appliquées tout de suite ; les autres sont
+notées ici plutôt qu'oubliées.
+
+**Appliqué.** L'ombre portée ne suit plus que les pièces en vol : mesurée par
+pièce et sur mille pièces, elle multipliait par onze le temps de tracé d'une
+image — six millisecondes devenaient soixante-dix, et le jeu passait sous les
+vingt images par seconde. Les glissements sont maintenant accumulés côté serveur
+et diffusés à vingt battements par seconde, une trame pour toute la table : huit
+joueurs coûtent vingt messages par seconde au lieu de cent soixante. Et une
+image trop petite ou trop panoramique est refusée avec une phrase qui dit
+pourquoi.
+
+**Pas fait, et assumé pour l'instant.**
+
+*Le rendu en canvas plutôt qu'en DOM.* Mesure de l'étude : mille pièces en DOM
+coûtent cent trente millisecondes de montage sur un portable récent, six cent
+cinquante sur un téléphone milieu de gamme, et dépassent le seuil de nœuds au
+delà duquel un audit de performance se plaint. Jusqu'à cent pièces, le DOM est
+parfait et donne gratuitement les évènements de pointeur, le focus clavier et
+les outils du navigateur. À trois cents et au-delà, il faudra passer au canvas
+avec des pièces pré-cuites en atlas — et ce sera une réécriture du seul fichier
+`Board.tsx`, pas du jeu.
+
+*La quantification des positions.* Elles voyagent en nombres à virgule ; deux
+entiers courts suffiraient et diviseraient la trame par deux. Sans effet tant
+qu'on est à quelques joueurs.
+
+*L'envoi de l'image hors du canal.* Elle passe aujourd'hui par le socket, en une
+fois. Un dépôt direct vers un stockage d'objets serait plus robuste — surtout
+avec le plafond d'invocation — mais ajoute une dépendance pour un gain qui ne se
+voit qu'à plusieurs tables simultanées.
+
+*L'annulation.* Le geste raté le plus fréquent est le glissement d'un gros
+groupe au mauvais endroit. Un historique des derniers lâchers, côté serveur,
+avec annulation limitée à ses propres actions, serait le premier ajout à faire.
