@@ -1,0 +1,688 @@
+/**
+ * Puzzlotom, direction artistique.
+ *
+ * Un puzzle se fait sur une table, le soir, avec une lampe. C'est de là que
+ * vient tout : bois sombre, halo chaud au centre, et le cadre du puzzle marqué
+ * comme un sous-main clair posé dessus.
+ *
+ * Le jeu rejoint une collection qui compte déjà un tapis vert, un plateau de
+ * télévision bleu, un carnet de papier crème et une arcade néon. Le bois chaud
+ * n'y était pas, et il est ce qui rend Puzzlotom reconnaissable en vignette.
+ *
+ * Une règle tient toute la feuille : **rien ne bouge sauf les pièces**. Le fond
+ * est immobile, les boutons sont discrets, aucune animation d'ambiance. Dans un
+ * jeu où l'on cherche une forme parmi cinq cents, tout mouvement parasite est du
+ * bruit qui fatigue.
+ */
+
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fraunces';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Le bois, du plateau à l'ombre sous la table. */
+  --bois: #1b1712;
+  --bois-clair: #2a231b;
+  --bois-bord: #3b3126;
+
+  /* La lampe. */
+  --halo: #f2d9a8;
+
+  /* Les deux couleurs du jeu : le carton d'une pièce, le vert d'un feutre. */
+  --carton: #d98d3a;
+  --feutre: #6ba368;
+
+  --encre: #f4ece1;
+  --encre-mid: #c3b6a5;
+  --encre-lo: #8d8173;
+
+  --trait: rgb(244 236 225 / 0.14);
+  --trait-fort: rgb(244 236 225 / 0.3);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--encre);
+  background: var(--bois);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Les pages de préparation ------------------------------------------- */
+
+.page {
+  min-height: 100%;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgb(242 217 168 / 0.11), transparent 60%),
+    var(--bois);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(46rem, 100%);
+  margin: 0 auto;
+  padding: 1.25rem 1rem 4rem;
+}
+
+.home-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 9vw, 4rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--encre-mid);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--encre-lo);
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  border-radius: 14px;
+  background: var(--bois-clair);
+  box-shadow: inset 0 0 0 1px var(--trait);
+}
+
+.card-title {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--encre-lo);
+  text-transform: uppercase;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-radius: 9px;
+  background: var(--bois);
+  color: var(--encre);
+  font: inherit;
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+}
+
+.input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--carton);
+}
+
+.input--code {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.tab {
+  flex: 1;
+  padding: 0.55rem;
+  border: 0;
+  border-radius: 9px;
+  background: var(--bois);
+  color: var(--encre-lo);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.tab--on {
+  background: var(--carton);
+  color: #1b1712;
+}
+
+/* --- Le dépôt d'image ---------------------------------------------------- */
+
+/**
+ * La zone d'image est grande et cliquable en entier.
+ *
+ * C'est la première action du jeu et la plus engageante : lui donner la taille
+ * d'un champ de formulaire serait dire qu'elle compte autant qu'un pseudo.
+ */
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.6rem 1rem;
+  border-radius: 12px;
+  background: var(--bois);
+  box-shadow: inset 0 0 0 2px var(--trait-fort);
+  text-align: center;
+  cursor: pointer;
+  transition: box-shadow 160ms ease, background 160ms ease;
+}
+
+.drop:hover {
+  box-shadow: inset 0 0 0 2px var(--carton);
+}
+
+.drop--filled {
+  padding: 0.8rem;
+}
+
+.drop-icon {
+  font-size: 1.8rem;
+}
+
+.drop-text {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.drop-hint,
+.hint {
+  color: var(--encre-lo);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.hint {
+  margin: 0;
+}
+
+.drop-preview,
+.lobby-preview {
+  max-height: 12rem;
+  max-width: 100%;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.8);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  padding: 0.4rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bois);
+  color: var(--encre-mid);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--trait);
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.chip--on {
+  background: var(--carton);
+  color: #1b1712;
+  box-shadow: none;
+}
+
+.chip:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.toggle {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.toggle input {
+  margin-top: 0.2rem;
+  accent-color: var(--carton);
+}
+
+.toggle span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.86rem;
+}
+
+/* --- Boutons -------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.7rem 1.1rem;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 140ms ease, transform 90ms ease;
+  text-decoration: none;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  cursor: default;
+  filter: grayscale(0.5) brightness(0.75);
+}
+
+.btn--primary {
+  background: var(--carton);
+  color: #1b1712;
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--encre-mid);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+}
+
+.btn--small {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.78rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.code {
+  border: 0;
+  background: none;
+  color: var(--encre);
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+}
+
+.code--small {
+  font-size: 1rem;
+  letter-spacing: 0.14em;
+  cursor: default;
+}
+
+.lobby-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.players {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.player-name {
+  flex: 1;
+}
+
+.dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.badge {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--bois);
+  box-shadow: inset 0 0 0 1px var(--trait);
+  color: var(--encre-lo);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.badge--away {
+  color: var(--carton);
+}
+
+/* --- La table de jeu ------------------------------------------------------ */
+
+.table {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bois);
+}
+
+.table-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.8rem;
+  border-bottom: 1px solid var(--trait);
+  background: var(--bois-clair);
+}
+
+.progress {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 8rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  background: var(--bois);
+  box-shadow: inset 0 0 0 1px var(--trait);
+  overflow: hidden;
+}
+
+.progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--feutre) 55%, transparent);
+  transition: width 400ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.progress-text {
+  position: relative;
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.who {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.who li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--encre-mid);
+}
+
+.who-name {
+  max-width: 6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/**
+ * La surface de jeu.
+ *
+ * `touch-action: none` est indispensable : sans lui, un glissement au doigt
+ * fait défiler la page au lieu de déplacer la pièce, et le jeu est
+ * inutilisable sur téléphone.
+ */
+.board-surface {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background:
+    radial-gradient(60% 50% at 50% 45%, rgb(242 217 168 / 0.13), transparent 70%),
+    var(--bois);
+}
+
+.board-world {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/** Le cadre : un sous-main clair, là où le puzzle doit se reconstituer. */
+.board-frame {
+  position: absolute;
+  border-radius: 4px;
+  background: rgb(244 236 225 / 0.05);
+  box-shadow: inset 0 0 0 2px var(--trait-fort);
+}
+
+.piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  cursor: grab;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
+}
+
+.piece:active {
+  cursor: grabbing;
+}
+
+/** Une pièce posée ne se prend plus, et ne porte plus d'ombre : elle est dedans. */
+.piece--placed {
+  filter: none;
+  pointer-events: none;
+}
+
+/** Une pièce tenue par quelqu'un d'autre : son contour prend sa couleur. */
+.piece--held {
+  cursor: not-allowed;
+  filter: drop-shadow(0 0 3px var(--held-color)) drop-shadow(0 3px 5px rgb(0 0 0 / 0.55));
+}
+
+.piece-svg {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.piece-face {
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+}
+
+.board-tools {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.board-tools button {
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bois-clair);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+  color: var(--encre);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.board-tools button:hover {
+  background: var(--bois-bord);
+}
+
+.waiting {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  color: var(--encre-lo);
+}
+
+/** L'aperçu, par-dessus tout : on le consulte, on ne joue pas avec. */
+.peek {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: rgb(12 10 8 / 0.85);
+  cursor: zoom-out;
+}
+
+.peek img {
+  max-width: min(60rem, 92vw);
+  max-height: 86vh;
+  border-radius: 8px;
+  box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.9);
+}
+
+.done {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.2rem;
+  background: linear-gradient(0deg, var(--bois-clair), transparent);
+  text-align: center;
+}
+
+.done-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+}
+
+/* --- Avis et déconnexion --------------------------------------------------- */
+
+.offline {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 90;
+  margin: 0;
+  padding: 0.35rem;
+  background: var(--carton);
+  color: #1b1712;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.notices {
+  position: fixed;
+  inset: auto 0 1rem 0;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border-radius: 9px;
+  background: var(--bois-clair);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.notice--error {
+  background: var(--carton);
+  color: #1b1712;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

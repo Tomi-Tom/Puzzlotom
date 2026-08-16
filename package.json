@@ -1,0 +1,28 @@
+{
+  "name": "puzzlotom",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Puzzlotom - le puzzle collaboratif, avec vos images",
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "packages/server",
+    "packages/client"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @puzzlotom/engine && npm-run-all --parallel dev:server dev:client",
+    "dev:server": "npm run dev -w @puzzlotom/server",
+    "dev:client": "npm run dev -w @puzzlotom/client",
+    "build": "npm run build -w @puzzlotom/engine && npm run build -w @puzzlotom/client",
+    "start": "npm run start -w @puzzlotom/server",
+    "test": "npm run test -w @puzzlotom/engine && npm run test -w @puzzlotom/client",
+    "typecheck": "npm run build -w @puzzlotom/engine && npm run typecheck -w @puzzlotom/engine && npm run typecheck -w @puzzlotom/server && npm run typecheck -w @puzzlotom/client"
+  },
+  "devDependencies": {
+    "npm-run-all": "^4.1.5",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
