@@ -60,11 +60,13 @@ export default function App(): JSX.Element {
 
   // Reprise au chargement d'un lien de table, si cette machine y a déjà une place.
   useEffect(() => {
-    if (!connected || code === '' || room !== null) return;
+    if (code === '' || room !== null) return;
     const name = loadName();
     if (name === '' || loadToken(code) === undefined) return;
+    // `joinTable` ouvre le canal au besoin : on n'attend donc pas d'être
+    // connecté pour le demander, sans quoi rien ne partirait jamais.
     void joinTable(code, name);
-  }, [connected, code, room]);
+  }, [code, room]);
 
   const screen =
     room === null ? (
@@ -79,7 +81,11 @@ export default function App(): JSX.Element {
     <>
       {screen}
 
-      {!connected && <p className="offline">Connexion perdue — on réessaie…</p>}
+      {/* Rien à signaler tant qu'on n'est à aucune table : une alerte de
+          connexion sur l'écran d'accueil inquiète pour rien. */}
+      {!connected && room !== null && (
+        <p className="offline">Connexion perdue — on réessaie…</p>
+      )}
 
       <div className="notices">
         <AnimatePresence>

@@ -4,7 +4,7 @@ import { MOVE_THROTTLE_MS, type Action, type JoinResult, type PuzzleOptions } fr
 
 import { forgetToken, loadToken, saveName, saveToken } from './identity.js';
 import { goHome, goToTable } from './router.js';
-import { request, socket } from './socket.js';
+import { ensureConnected, request, socket } from './socket.js';
 import { useStore } from './store.js';
 
 async function run<T>(task: () => Promise<T>): Promise<T | undefined> {
@@ -19,6 +19,7 @@ async function run<T>(task: () => Promise<T>): Promise<T | undefined> {
 
 export async function createTable(name: string, options: PuzzleOptions): Promise<void> {
   saveName(name);
+  ensureConnected();
   const result = await run(() => request<'room:create', JoinResult>('room:create', { name, options }));
   if (result === undefined) return;
   saveToken(result.code, result.token);
@@ -28,6 +29,7 @@ export async function createTable(name: string, options: PuzzleOptions): Promise
 
 export async function joinTable(code: string, name: string): Promise<void> {
   saveName(name);
+  ensureConnected();
   const normalized = code.trim().toUpperCase();
   const token = loadToken(normalized);
   const result = await run(() =>

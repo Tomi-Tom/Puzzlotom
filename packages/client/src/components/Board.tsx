@@ -42,6 +42,24 @@ interface View {
   y: number;
 }
 
+/**
+ * Les deux aides du plateau, chacune sur sa touche.
+ *
+ * **M — le fantôme.** L'image entière, très pâle, posée dans le cadre. C'est le
+ * calque qu'on glisse sous un vrai puzzle quand on débute : on ne triche pas,
+ * on se repère. Elle rend surtout jouables les images à grands aplats — un ciel,
+ * une mer — où rien ne distingue deux pièces voisines.
+ *
+ * **N — la trame.** Le contour de chaque emplacement, sans l'image. Elle répond
+ * à l'autre question, qui n'est pas « quelle image » mais « quelle forme » : on
+ * cherche une pièce à deux bosses et deux creux, et la trame montre où de telles
+ * cases attendent.
+ *
+ * Les deux sont indépendantes et cumulables. Aucune ne dit *quelle* pièce va où :
+ * c'est la limite, et elle est nette.
+ */
+type Aid = { ghost: boolean; grid: boolean };
+
 export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.Element {
   const image = useStore((state) => state.image);
   const playerId = useStore((state) => state.playerId);
@@ -52,6 +70,21 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
   /** Les nœuds de chaque pièce, pour les bouger sans passer par React. */
   const nodes = useRef(new Map<number, HTMLDivElement>());
 
+  const [aid, setAid] = useState<Aid>({ ghost: false, grid: false });
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+      const key = event.key.toLowerCase();
+      if (key === 'm') setAid((current) => ({ ...current, ghost: !current.ghost }));
+      if (key === 'n') setAid((current) => ({ ...current, grid: !current.grid }));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const [view, setView] = useState<View>({ zoom: 1, x: 0, y: 0 });
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -60,6 +93,7 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
   // dimensions par une référence plutôt que par une fermeture, sans quoi ils
   // travailleraient sur le cadre du rendu précédent.
   const frameRef = useRef({ w: FRAME_PX, h: FRAME_PX });
+  const frameElementRef = useRef<HTMLDivElement>(null);
 
   /**
    * Le cadre, aux proportions de l'image.
@@ -179,6 +213,41 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
     };
   }, [game.pieces, paint, nudge]);
 
+  /* --- Le retour du geste -------------------------------------------------- */
+
+  /**
+   * Ce qui vient d'être posé s'anime, une fois.
+   *
+   * On compare le nombre de pièces posées d'un rendu à l'autre : quand il monte,
+   * les nouvelles pulsent et le cadre s'allume. Sans ce retour, une pièce qui
+   * s'aimante ne se distingue pas d'une pièce simplement lâchée là, et l'on
+   * repose la même dix fois pour en être sûr.
+   */
+  const placedBefore = useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    const now = new Set(game.pieces.filter((piece) => piece.placed).map((piece) => piece.id));
+    const fresh = [...now].filter((id) => !placedBefore.current.has(id));
+    placedBefore.current = now;
+    if (fresh.length === 0) return;
+
+    for (const id of fresh) {
+      const node = nodes.current.get(id);
+      if (node === undefined) continue;
+      node.classList.remove('piece--snap');
+      // Forcer un reflux relance l'animation même si la classe y était déjà.
+      void node.offsetWidth;
+      node.classList.add('piece--snap');
+    }
+
+    const frameNode = frameElementRef.current;
+    if (frameNode !== null) {
+      frameNode.classList.remove('board-frame--hit');
+      void frameNode.offsetWidth;
+      frameNode.classList.add('board-frame--hit');
+    }
+  }, [game.pieces]);
+
   /* --- Les glissements des autres ---------------------------------------- */
 
   useEffect(() => {
@@ -284,7 +353,41 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
         }}
       >
         {/* Le cadre : là où le puzzle doit se reconstituer. */}
-        <div className="board-frame" style={{ width: frame.w, height: frame.h }} />
+        <div
+          ref={frameElementRef}
+          className="board-frame"
+          style={{ width: frame.w, height: frame.h }}
+        />
+
+        {/* Le fantôme, sous tout le reste : on doit voir les pièces par-dessus. */}
+        {aid.ghost && source !== '' && (
+          <div
+            className="board-ghost"
+            style={{ width: frame.w, height: frame.h, backgroundImage: `url(${source})` }}
+            aria-hidden="true"
+          />
+        )}
+
+        {/* La trame : un contour par emplacement encore vide. */}
+        {aid.grid && (
+          <svg
+            className="board-grid"
+            width={frame.w}
+            height={frame.h}
+            viewBox={`0 0 ${String(frame.w)} ${String(frame.h)}`}
+            aria-hidden="true"
+          >
+            {game.pieces
+              .filter((piece) => !piece.placed)
+              .map((piece) => (
+                <path
+                  key={piece.id}
+                  d={movePath(paths.get(piece.id) ?? '', piece, cell)}
+                  className="board-slot"
+                />
+              ))}
+          </svg>
+        )}
 
         {game.pieces.map((piece) => {
           const held = piece.heldBy !== null && piece.heldBy !== playerId;
@@ -330,6 +433,22 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
       </div>
 
       <div className="board-tools">
+        <button
+          type="button"
+          className={aid.ghost ? 'on' : ''}
+          onClick={() => setAid((current) => ({ ...current, ghost: !current.ghost }))}
+          title="Fantôme de l’image sous le cadre — touche M"
+        >
+          M
+        </button>
+        <button
+          type="button"
+          className={aid.grid ? 'on' : ''}
+          onClick={() => setAid((current) => ({ ...current, grid: !current.grid }))}
+          title="Trame des emplacements — touche N"
+        >
+          N
+        </button>
         <button type="button" onClick={fit} title="Tout voir">
           ⤢
         </button>
@@ -360,6 +479,27 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
  * languettes. Une division suffit, et elle vit ici plutôt que dans le tracé :
  * le dessin d'une pièce doit rester lisible sans penser au découpage CSS.
  */
+/**
+ * Le contour d'un emplacement, à sa place dans le cadre.
+ *
+ * Le chemin d'une pièce est tracé en unités de cellule dans une boîte élargie
+ * par le débord des languettes ; on le met à l'échelle et on le décale vers la
+ * case correspondante. C'est le même tracé que la pièce elle-même : la trame
+ * montre donc exactement la forme attendue, et non une approximation carrée.
+ */
+function movePath(path: string, piece: PieceView, cell: { w: number; h: number }): string {
+  const dx = piece.col * cell.w - OVER * cell.w;
+  const dy = piece.row * cell.h - OVER * cell.h;
+  let axis = 0;
+  return path.replace(/-?\d*\.?\d+/g, (value) => {
+    // Les coordonnées vont par paires : la première est un x, la seconde un y.
+    const n = Number(value);
+    const scaled = axis % 2 === 0 ? n * cell.w + dx : n * cell.h + dy;
+    axis += 1;
+    return scaled.toFixed(2);
+  });
+}
+
 function scalePath(path: string, factor: number): string {
   return path.replace(/-?\d*\.?\d+/g, (value) => (Number(value) * factor).toFixed(5));
 }

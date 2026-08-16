@@ -700,3 +700,117 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* --- Les deux aides -------------------------------------------------------- */
+
+/**
+ * Le fantôme : l'image sous le cadre, à peine visible.
+ *
+ * Vingt-deux pour cent d'opacité, trouvés à l'œil : assez pour reconnaître une
+ * forme et un aplat de couleur, trop peu pour lire un détail. Au-delà, la pièce
+ * posée par-dessus ne se distingue plus du fond et l'on ne sait plus ce qui est
+ * fait ; en deçà, l'aide ne sert à rien sur une image sombre.
+ */
+.board-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  opacity: 0.22;
+  border-radius: 4px;
+  pointer-events: none;
+  animation: fade 220ms ease both;
+}
+
+.board-grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+  animation: fade 220ms ease both;
+}
+
+/** Un emplacement vide : le trait d'un patron, pas un objet. */
+.board-slot {
+  fill: rgb(244 236 225 / 0.03);
+  stroke: rgb(244 236 225 / 0.28);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.board-tools button.on {
+  background: var(--carton);
+  color: #1b1712;
+  box-shadow: none;
+}
+
+/* --- Ce qui bouge ---------------------------------------------------------- */
+
+/**
+ * Le retour du geste, et rien d'autre.
+ *
+ * Un puzzle est un jeu de patience : l'écran doit rester calme. Les seules
+ * animations sont celles qui **confirment une action** — une pièce qui se pose,
+ * deux qui s'assemblent — parce que sans elles on doute d'avoir réussi, et
+ * qu'on refait le geste pour rien.
+ */
+@keyframes snap {
+  0% {
+    transform: scale(1.06);
+    filter: brightness(1.5);
+  }
+  60% {
+    transform: scale(0.985);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.piece--snap .piece-face {
+  animation: snap 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/** L'éclat au moment où une pièce trouve sa place, sur le cadre lui-même. */
+@keyframes frameGlow {
+  0% {
+    box-shadow: inset 0 0 0 2px var(--trait-fort);
+  }
+  35% {
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--feutre) 70%, transparent),
+      inset 0 0 40px -10px color-mix(in srgb, var(--feutre) 60%, transparent);
+  }
+  100% {
+    box-shadow: inset 0 0 0 2px var(--trait-fort);
+  }
+}
+
+.board-frame--hit {
+  animation: frameGlow 600ms ease;
+}
+
+/** La barre d'avancement change de teinte au fur et à mesure : on la sent monter. */
+.progress-fill {
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--feutre) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece--snap .piece-face,
+  .board-frame--hit,
+  .board-ghost,
+  .board-grid {
+    animation: none;
+  }
+}

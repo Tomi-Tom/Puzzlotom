@@ -29,7 +29,34 @@ const PATH = import.meta.env.VITE_SOCKET_PATH === SOCKET_PATH_FUNCTIONS
   ? SOCKET_PATH_FUNCTIONS
   : SOCKET_PATH_STANDALONE;
 
-export const socket: GameSocket = io({ path: PATH });
+/**
+ * Le socket, et deux réglages qui règlent des symptômes bien réels.
+ *
+ * **WebSocket seul, pas de repli en long-polling.** En polling, chaque requête
+ * est une requête HTTP indépendante, et un hébergement en fonctions peut
+ * l'envoyer à un autre processus que le précédent — qui ne connaît pas la
+ * session. Le client se voit alors refuser sa propre connexion et repart en
+ * boucle : c'étaient les coupures inexpliquées, y compris sur le menu où l'on
+ * ne joue pas encore.
+ *
+ * **Aucune connexion tant qu'on n'en a pas besoin.** Se connecter au chargement
+ * ouvre un canal qu'on n'utilise pas avant d'avoir cliqué, et qui se fait
+ * couper au bout de cinq minutes par le plafond d'invocation. On paie alors une
+ * bannière « connexion perdue » sur un écran d'accueil qui n'a rien à
+ * transmettre. Le socket s'ouvre à la première action de table.
+ */
+export const socket: GameSocket = io({
+  path: PATH,
+  transports: ['websocket'],
+  autoConnect: false,
+  reconnectionDelay: 250,
+  reconnectionDelayMax: 3_000,
+});
+
+/** Ouvre la connexion si elle ne l'est pas déjà. */
+export function ensureConnected(): void {
+  if (!socket.connected) socket.connect();
+}
 
 /** Au-delà, on considère que le serveur ne répondra plus. */
 export const ACK_TIMEOUT_MS = 8_000;
