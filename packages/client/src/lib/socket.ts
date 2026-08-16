@@ -9,12 +9,60 @@
 import { io, type Socket } from 'socket.io-client';
 
 import {
+  Channel,
+  CHANNEL_PATH,
   SOCKET_PATH_FUNCTIONS,
   SOCKET_PATH_STANDALONE,
   type Ack,
   type ClientToServerEvents,
   type ServerToClientEvents,
+  type SocketLike,
 } from '@puzzlotom/engine';
+
+/**
+ * L'adresse du canal WebSocket natif, s'il doit remplacer Socket.IO.
+ *
+ * Renseignée, le socket vise un Durable Object : une seule instance pour tout
+ * le monde, et aucune connexion bornée dans le temps — ce qui retire au passage
+ * la raison d'être du `autoConnect: false` ci-dessous.
+ */
+const CHANNEL_URL = (import.meta.env.VITE_CHANNEL_URL ?? '') as string;
+
+/** Adapte le `WebSocket` du navigateur à ce que le canal attend. */
+function adapt(url: string): SocketLike {
+  const raw = new WebSocket(url);
+  const like: SocketLike = {
+    send: (data) => {
+      raw.send(data);
+    },
+    close: () => {
+      raw.close();
+    },
+    onopen: null,
+    onclose: null,
+    onmessage: null,
+    onerror: null,
+  };
+  raw.onopen = () => like.onopen?.();
+  raw.onclose = () => like.onclose?.();
+  raw.onerror = () => like.onerror?.();
+  raw.onmessage = (event: MessageEvent) => {
+    like.onmessage?.({ data: String(event.data) });
+  };
+  return like;
+}
+
+/** Le navigateur exige un schéma WebSocket : `https` devient `wss`. */
+function absolute(base: string): string {
+  const url = new URL(base);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  url.pathname = CHANNEL_PATH;
+  return url.toString();
+}
+
+// Fermé au départ, comme Socket.IO ici : c'est `ensureConnected` qui ouvre.
+const native =
+  CHANNEL_URL === '' ? null : new Channel(() => adapt(absolute(CHANNEL_URL)), undefined, false);
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -45,13 +93,19 @@ const PATH = import.meta.env.VITE_SOCKET_PATH === SOCKET_PATH_FUNCTIONS
  * bannière « connexion perdue » sur un écran d'accueil qui n'a rien à
  * transmettre. Le socket s'ouvre à la première action de table.
  */
-export const socket: GameSocket = io({
-  path: PATH,
-  transports: ['websocket'],
-  autoConnect: false,
-  reconnectionDelay: 250,
-  reconnectionDelayMax: 3_000,
-});
+const legacy: GameSocket | null =
+  native === null
+    ? io({
+        path: PATH,
+        transports: ['websocket'],
+        autoConnect: false,
+        reconnectionDelay: 250,
+        reconnectionDelayMax: 3_000,
+      })
+    : null;
+
+/** La connexion, quel que soit le transport : même surface pour l'application. */
+export const socket = (native ?? legacy) as unknown as GameSocket;
 
 /** Ouvre la connexion si elle ne l'est pas déjà. */
 export function ensureConnected(): void {
@@ -79,11 +133,21 @@ export function request<E extends keyof ClientToServerEvents, T>(
   event: E,
   payload: unknown,
 ): Promise<T> {
+  if (native !== null) {
+    return native.request<T>(event as string, payload).catch((error: unknown) => {
+      // Le canal rejette avec un `Error` qui porte le code ; l'écran attend un
+      // `RequestError`, et c'est le code qui lui dit comment réagir.
+      const carried = error as Error & { code?: string };
+      throw new RequestError(carried.message, carried.code);
+    });
+  }
+
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new RequestError('Le serveur ne répond pas')), ACK_TIMEOUT_MS);
     // La liaison au receveur est indispensable : une méthode détachée de son
     // socket échoue sur chaque appel, silencieusement.
-    const emit = socket.emit.bind(socket) as (
+    const io_ = legacy as GameSocket;
+    const emit = io_.emit.bind(io_) as (
       name: E,
       data: unknown,
       ack: (result: Ack<T>) => void,

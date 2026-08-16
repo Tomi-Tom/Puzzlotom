@@ -22,6 +22,9 @@ import type { GameView } from './views.js';
 export const SOCKET_PATH_STANDALONE = '/socket.io';
 export const SOCKET_PATH_FUNCTIONS = '/api/socket';
 
+/** Chemin du canal WebSocket natif, distinct de celui de Socket.IO. */
+export const CHANNEL_PATH = '/ws';
+
 export function socketPathFor(env: { VERCEL?: string | undefined }): string {
   return env.VERCEL ? SOCKET_PATH_FUNCTIONS : SOCKET_PATH_STANDALONE;
 }
