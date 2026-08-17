@@ -64,13 +64,22 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
             <button
               type="button"
               className="btn btn--ghost btn--small"
-              onMouseEnter={() => setPeek(true)}
-              onMouseLeave={() => setPeek(false)}
-              onFocus={() => setPeek(true)}
-              onBlur={() => setPeek(false)}
+              /*
+               * Au doigt, un tap émet `mouseenter` *puis* `click` : le survol
+               * ouvrait l'aperçu et le clic le refermait aussitôt, si bien que
+               * le bouton ne faisait rien du tout sur téléphone. On réserve
+               * donc l'ouverture au survol aux pointeurs qui savent survoler,
+               * et le tap redevient une bascule franche.
+               */
+              onPointerEnter={(event) => {
+                if (event.pointerType === 'mouse') setPeek(true);
+              }}
+              onPointerLeave={(event) => {
+                if (event.pointerType === 'mouse') setPeek(false);
+              }}
               onClick={() => setPeek((current) => !current)}
             >
-              Voir l’image
+              <span className="au-large">Voir l’</span>image
             </button>
           )}
           <BackToHub />

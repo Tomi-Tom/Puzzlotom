@@ -153,13 +153,18 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
                 {picture === null ? (
                   <>
                     <span className="drop-icon" aria-hidden="true">🖼</span>
-                    <span className="drop-text">
-                      Déposez une image, collez-la, ou cliquez pour la choisir
-                    </span>
+                    {/*
+                      « Cliquez » ne veut rien dire sur un téléphone, et ni le
+                      dépôt ni le collage n'y existent : le seul geste possible
+                      y est celui qu'on nomme en premier. On dit donc l'action
+                      commune d'abord, et le reste comme un supplément.
+                    */}
+                    <span className="drop-text">Choisir une image</span>
                     <span className="drop-hint">
-                      JPEG, PNG, WebP ou AVIF. Elle est réduite sur votre appareil avant d’être
-                      envoyée, et ses données de prise de vue — dont le lieu — sont retirées au
-                      passage.
+                      Depuis votre photothèque, votre appareil photo ou vos fichiers. Sur
+                      ordinateur, vous pouvez aussi la déposer ici ou la coller. JPEG, PNG, WebP
+                      ou AVIF. Elle est réduite sur votre appareil avant d’être envoyée, et ses
+                      données de prise de vue — dont le lieu — sont retirées au passage.
                     </span>
                   </>
                 ) : (
@@ -167,7 +172,7 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
                     <img className="drop-preview" src={picture.data} alt="Aperçu de votre image" />
                     <span className="drop-text">{picture.name}</span>
                     <span className="drop-hint">
-                      {picture.width} × {picture.height} · {humanBytes(picture.bytes)} · cliquez
+                      {picture.width} × {picture.height} · {humanBytes(picture.bytes)} · appuyez
                       pour changer
                     </span>
                   </>

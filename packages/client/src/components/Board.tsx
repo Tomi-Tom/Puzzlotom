@@ -18,12 +18,26 @@
  *
  * Le zoom et le déplacement du plateau vivent aussi dans une transformation CSS
  * unique, appliquée au conteneur : déplacer le plateau ne coûte donc rien, quel
- * que soit le nombre de pièces.
+ * que soit le nombre de pièces. Elle non plus ne passe pas par React pendant le
+ * geste — un `setState` par image redessinait les cinq cents pièces pour ne
+ * changer qu'une seule chaîne de caractères, et le plateau traînait derrière le
+ * doigt. On écrit dans le nœud, et l'on ne prévient React qu'au relâcher.
+ *
+ * Au doigt, trois gestes cohabitent sur la même surface et doivent être
+ * distingués sans ambiguïté, parce qu'un seul contresens rend le jeu injouable :
+ *
+ * — **un doigt sur une pièce** la déplace ;
+ * — **un doigt sur le feutre** déplace le plateau ;
+ * — **deux doigts** pincent pour zoomer, où qu'ils se posent.
+ *
+ * D'où le registre de pointeurs : on ne se contente pas du dernier évènement
+ * reçu. Sans lui, le deuxième doigt d'un pincement était pris pour un nouveau
+ * déplacement du plateau, et le plateau sautait de cent pixels à chaque pince.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 
-import { type GameView, type PieceView, type RoomView } from '@puzzlotom/engine';
+import { BOARD_MARGIN, type GameView, type PieceView, type RoomView } from '@puzzlotom/engine';
 
 import { act, drag } from '../lib/actions.js';
 import { BOX, OVER, piecePath } from '../lib/shape.js';
@@ -35,6 +49,20 @@ const FRAME_PX = 620;
 /** Bornes du zoom. En dessous, on ne distingue plus les pièces. */
 const ZOOM_MIN = 0.35;
 const ZOOM_MAX = 3;
+
+/**
+ * De combien la pièce saisie au doigt monte au-dessus du doigt, en pixels.
+ *
+ * À la souris, le curseur est une pointe d'un pixel et l'on voit ce qu'on
+ * déplace. Au doigt, la pulpe fait bien un centimètre et couvre exactement la
+ * pièce qu'on essaie de placer : on assemble à l'aveugle, et l'on retire son
+ * doigt tous les deux gestes pour vérifier. Quarante-quatre pixels suffisent à
+ * dégager la vue sans que la pièce paraisse décrochée de la main.
+ *
+ * Le décalage entre dans la position réelle, pas seulement dans l'affichage :
+ * une pièce qui redescendrait au relâcher démentirait ce qu'on vient de viser.
+ */
+const TOUCH_LIFT_PX = 44;
 
 interface View {
   zoom: number;
@@ -87,7 +115,24 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
 
   const [view, setView] = useState<View>({ zoom: 1, x: 0, y: 0 });
   const viewRef = useRef(view);
-  viewRef.current = view;
+
+  /**
+   * Écrit la vue dans le DOM, sans rendu.
+   *
+   * Pendant un geste on ne touche qu'à cette ligne ; `commit` remet React au
+   * courant une seule fois, à la fin. Les deux chemins écrivent la même chaîne,
+   * pour qu'un rendu survenu au milieu d'un geste ne défasse rien.
+   */
+  const applyView = useCallback(() => {
+    const world = worldRef.current;
+    if (world === null) return;
+    const { x, y, zoom } = viewRef.current;
+    world.style.transform = `translate3d(${String(x)}px, ${String(y)}px, 0) scale(${String(zoom)})`;
+  }, []);
+
+  const commitView = useCallback(() => {
+    setView({ ...viewRef.current });
+  }, []);
 
   // Les gestionnaires d'évènements vivent hors du rendu : ils lisent les
   // dimensions par une référence plutôt que par une fermeture, sans quoi ils
@@ -110,6 +155,15 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
 
   /* --- Le déplacement d'une pièce ---------------------------------------- */
 
+  /**
+   * Les doigts posés sur le feutre, dans l'ordre où ils sont arrivés.
+   *
+   * Déclaré ici parce que la prise d'une pièce le consulte : c'est le registre
+   * qui arbitre entre « je saisis » et « je pince », et les deux gestes
+   * commencent par le même évènement.
+   */
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+
   const dragState = useRef<{
     piece: number;
     group: number;
@@ -120,6 +174,8 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
     originY: number;
     dx: number;
     dy: number;
+    /** Le dégagement au-dessus du doigt, en pixels d'écran. Nul à la souris. */
+    lift: number;
   } | null>(null);
 
   /** Écrit la position d'une pièce dans le DOM, sans rendu. */
@@ -138,10 +194,14 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
     (event: React.PointerEvent, piece: PieceView) => {
       if (piece.placed) return;
       if (piece.heldBy !== null && piece.heldBy !== playerId) return;
-      event.stopPropagation();
+      // Le deuxième doigt ne saisit pas une deuxième pièce : il pince. On le
+      // laisse filer vers la surface, qui tient le registre des doigts.
+      if (touches.current.size > 0) return;
       (event.target as Element).setPointerCapture?.(event.pointerId);
 
       const ids = game.pieces.filter((entry) => entry.group === piece.group).map((entry) => entry.id);
+      const lift = event.pointerType === 'touch' ? TOUCH_LIFT_PX : 0;
+      const dy = -lift / (frameRef.current.h * viewRef.current.zoom);
       dragState.current = {
         piece: piece.id,
         group: piece.group,
@@ -151,7 +211,8 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
         originX: piece.at.x,
         originY: piece.at.y,
         dx: 0,
-        dy: 0,
+        dy,
+        lift,
       };
       act({ type: 'grab', piece: piece.id });
 
@@ -163,10 +224,42 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
           node.style.zIndex = '900';
           node.classList.add('piece--lifted');
         }
+        const entry = game.pieces[id];
+        // Le dégagement se voit dès la prise, pas au premier millimètre de
+        // glissement : sinon la pièce paraît coller puis se décrocher.
+        if (entry !== undefined && lift > 0) paint(entry, 0, dy);
       }
     },
-    [game.pieces, playerId],
+    [game.pieces, playerId, paint],
   );
+
+  /**
+   * Lâche la pièce là où elle est.
+   *
+   * Appelé au relâcher du doigt, mais aussi quand un second doigt se pose : on
+   * pince alors, et la pièce reste où on l'avait amenée. C'est le compromis le
+   * moins mauvais — annuler le déplacement punirait un geste qui n'a rien de
+   * fautif, et l'on pince très souvent en gardant un doigt sur une pièce.
+   */
+  const endDrag = useCallback(() => {
+    const state = dragState.current;
+    if (state === null) return;
+    dragState.current = null;
+
+    for (const id of state.ids) {
+      const node = nodes.current.get(id);
+      if (node !== undefined) {
+        node.style.zIndex = '';
+        node.classList.remove('piece--lifted');
+      }
+    }
+
+    const to = { x: state.originX + state.dx, y: state.originY + state.dy };
+    // On pose d'abord chez soi, on prévient ensuite : le geste doit répondre
+    // sans attendre le réseau.
+    nudge(state.ids, state.dx, state.dy);
+    act({ type: 'drop', piece: state.piece, to });
+  }, [nudge]);
 
   useEffect(() => {
     const onMove = (event: PointerEvent): void => {
@@ -174,7 +267,7 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
       if (state === null) return;
       const zoom = viewRef.current.zoom;
       state.dx = (event.clientX - state.startX) / (frameRef.current.w * zoom);
-      state.dy = (event.clientY - state.startY) / (frameRef.current.h * zoom);
+      state.dy = (event.clientY - state.startY - state.lift) / (frameRef.current.h * zoom);
 
       for (const id of state.ids) {
         const piece = game.pieces[id];
@@ -183,35 +276,15 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
       drag(state.piece, state.originX + state.dx, state.originY + state.dy);
     };
 
-    const onUp = (): void => {
-      const state = dragState.current;
-      if (state === null) return;
-      dragState.current = null;
-
-      for (const id of state.ids) {
-        const node = nodes.current.get(id);
-        if (node !== undefined) {
-          node.style.zIndex = '';
-          node.classList.remove('piece--lifted');
-        }
-      }
-
-      const to = { x: state.originX + state.dx, y: state.originY + state.dy };
-      // On pose d'abord chez soi, on prévient ensuite : le geste doit répondre
-      // sans attendre le réseau.
-      nudge(state.ids, state.dx, state.dy);
-      act({ type: 'drop', piece: state.piece, to });
-    };
-
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
     return () => {
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
     };
-  }, [game.pieces, paint, nudge]);
+  }, [game.pieces, paint, endDrag]);
 
   /* --- Le retour du geste -------------------------------------------------- */
 
@@ -272,60 +345,210 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
   /* --- Le plateau : zoom et déplacement ---------------------------------- */
 
   const panning = useRef<{ x: number; y: number; viewX: number; viewY: number } | null>(null);
+  /** Le pincement en cours : écart et milieu de départ, et la vue de départ. */
+  const pinching = useRef<{ span: number; midX: number; midY: number; view: View } | null>(null);
 
-  const onSurfaceDown = useCallback((event: React.PointerEvent) => {
-    panning.current = {
-      x: event.clientX,
-      y: event.clientY,
-      viewX: viewRef.current.x,
-      viewY: viewRef.current.y,
-    };
-  }, []);
+  /**
+   * Zoome autour d'un point de l'écran plutôt qu'autour du centre.
+   *
+   * C'est ce qui distingue un zoom qu'on subit d'un zoom qu'on dirige : le
+   * pixel sous les doigts — ou sous la souris — ne bouge pas, et l'on agrandit
+   * la pièce qu'on regardait, pas celle qui se trouvait au milieu de l'écran.
+   */
+  const zoomAt = useCallback(
+    (factor: number, clientX: number, clientY: number) => {
+      const surface = surfaceRef.current;
+      if (surface === null) return;
+      const box = surface.getBoundingClientRect();
+      const current = viewRef.current;
+      const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current.zoom * factor));
+      // Le monde est centré sur la surface : les coordonnées se comptent
+      // depuis ce milieu, pas depuis le coin de la fenêtre.
+      const px = clientX - (box.left + box.width / 2);
+      const py = clientY - (box.top + box.height / 2);
+      const ratio = next / current.zoom;
+      viewRef.current = {
+        zoom: next,
+        x: px - (px - current.x) * ratio,
+        y: py - (py - current.y) * ratio,
+      };
+      applyView();
+    },
+    [applyView],
+  );
+
+  const onSurfaceDown = useCallback(
+    (event: React.PointerEvent) => {
+      touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (touches.current.size >= 2) {
+        const [a, b] = [...touches.current.values()];
+        if (a === undefined || b === undefined) return;
+        // Deux doigts l'emportent sur tout : on pose la pièce en main et l'on
+        // pince. Sans cela le pincement ne marchait que sur du feutre nu —
+        // c'est-à-dire jamais, puisque le plateau est couvert de pièces.
+        endDrag();
+        panning.current = null;
+        pinching.current = {
+          span: Math.hypot(b.x - a.x, b.y - a.y),
+          midX: (a.x + b.x) / 2,
+          midY: (a.y + b.y) / 2,
+          view: { ...viewRef.current },
+        };
+        return;
+      }
+
+      // Un doigt sur une pièce la déplace ; le plateau ne bouge pas sous elle.
+      if (dragState.current !== null) return;
+
+      panning.current = {
+        x: event.clientX,
+        y: event.clientY,
+        viewX: viewRef.current.x,
+        viewY: viewRef.current.y,
+      };
+    },
+    [endDrag],
+  );
 
   useEffect(() => {
     const onMove = (event: PointerEvent): void => {
+      if (!touches.current.has(event.pointerId)) return;
+      touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (dragState.current !== null) return;
+
+      const pinch = pinching.current;
+      if (pinch !== null) {
+        const [a, b] = [...touches.current.values()];
+        if (a === undefined || b === undefined) return;
+        const span = Math.hypot(b.x - a.x, b.y - a.y);
+        if (pinch.span < 1) return;
+        const surface = surfaceRef.current;
+        if (surface === null) return;
+        const box = surface.getBoundingClientRect();
+        const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, pinch.view.zoom * (span / pinch.span)));
+        const ratio = zoom / pinch.view.zoom;
+        // Les deux doigts font tout à la fois : ils écartent *et* ils
+        // déplacent. Séparer les deux gestes obligerait à pincer, lâcher, puis
+        // faire glisser — trois fois le travail pour une seule intention.
+        const midX = (a.x + b.x) / 2;
+        const midY = (a.y + b.y) / 2;
+        const px = pinch.midX - (box.left + box.width / 2);
+        const py = pinch.midY - (box.top + box.height / 2);
+        viewRef.current = {
+          zoom,
+          x: px - (px - pinch.view.x) * ratio + (midX - pinch.midX),
+          y: py - (py - pinch.view.y) * ratio + (midY - pinch.midY),
+        };
+        applyView();
+        return;
+      }
+
       const pan = panning.current;
-      if (pan === null || dragState.current !== null) return;
-      setView((current) => ({
-        ...current,
+      if (pan === null) return;
+      viewRef.current = {
+        ...viewRef.current,
         x: pan.viewX + (event.clientX - pan.x),
         y: pan.viewY + (event.clientY - pan.y),
-      }));
+      };
+      applyView();
     };
-    const onUp = (): void => {
+
+    const onUp = (event: PointerEvent): void => {
+      if (!touches.current.delete(event.pointerId)) return;
+      const wasGesturing = panning.current !== null || pinching.current !== null;
       panning.current = null;
+      pinching.current = null;
+      // Le doigt restant reprend le déplacement là où il est, sans quoi le
+      // plateau bondit d'un coup au relâchement du premier.
+      const rest = [...touches.current.values()][0];
+      if (rest !== undefined && dragState.current === null) {
+        panning.current = { x: rest.x, y: rest.y, viewX: viewRef.current.x, viewY: viewRef.current.y };
+      } else if (wasGesturing) {
+        commitView();
+      }
     };
+
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
-  }, []);
+  }, [applyView, commitView]);
 
-  const onWheel = useCallback((event: React.WheelEvent) => {
-    const factor = event.deltaY > 0 ? 0.9 : 1.1;
-    setView((current) => ({
-      ...current,
-      zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current.zoom * factor)),
-    }));
-  }, []);
+  const onWheel = useCallback(
+    (event: React.WheelEvent) => {
+      zoomAt(event.deltaY > 0 ? 0.9 : 1.1, event.clientX, event.clientY);
+      commitView();
+    },
+    [zoomAt, commitView],
+  );
 
-  /** Recentre et ajuste pour que tout le plateau tienne à l'écran. */
+  /** Zoome depuis un bouton, donc depuis le centre de la surface. */
+  const zoomBy = useCallback(
+    (factor: number) => {
+      const surface = surfaceRef.current;
+      if (surface === null) return;
+      const box = surface.getBoundingClientRect();
+      zoomAt(factor, box.left + box.width / 2, box.top + box.height / 2);
+      commitView();
+    },
+    [zoomAt, commitView],
+  );
+
+  /**
+   * Recentre et ajuste pour que tout le plateau tienne à l'écran.
+   *
+   * Deux corrections, et la seconde n'est pas cosmétique.
+   *
+   * **Le cadrage était décentré d'un demi-cadre.** Le plateau va de `-1` à `+2`
+   * en unités de cadre : son milieu est à `0,5`, pas à `0`. On laissait la vue
+   * à zéro, donc le *coin* du cadre au centre de l'écran, et un quart du
+   * plateau hors champ. Invisible sur un grand écran, ruineux sur un
+   * téléphone, où c'est justement la moitié droite qui manquait.
+   *
+   * **Sur un écran étroit, « tout voir » ne se voit pas.** Trois cadres sur
+   * 390 px donnent des pièces de vingt-cinq pixels : on les distingue, on ne
+   * peut pas les saisir. On cadre donc plus serré et l'on assume qu'une partie
+   * des pièces attend hors champ — le bouton ⤢ et le pincement restent là pour
+   * prendre du recul. Une pièce qu'on ne peut pas attraper ne sert à rien,
+   * même bien visible.
+   */
   const fit = useCallback(() => {
     const surface = surfaceRef.current;
     if (surface === null) return;
     const box = surface.getBoundingClientRect();
-    // Le plateau fait trois cadres de large : on veut le voir en entier.
-    const zoom = Math.min(box.width / (frameRef.current.w * 3), box.height / (frameRef.current.h * 3));
-    setView({ zoom: Math.max(ZOOM_MIN, zoom), x: 0, y: 0 });
-  }, []);
+    const whole = 1 + 2 * BOARD_MARGIN;
+    const frames = box.width < 600 ? Math.min(whole, 1.7) : whole;
+    const zoom = Math.max(
+      ZOOM_MIN,
+      Math.min(box.width / (frameRef.current.w * frames), box.height / (frameRef.current.h * frames)),
+    );
+    // Le milieu du cadre vient au milieu de l'écran : le monde est posé à son
+    // coin supérieur gauche, il faut donc reculer d'un demi-cadre.
+    viewRef.current = {
+      zoom,
+      x: -0.5 * frameRef.current.w * zoom,
+      y: -0.5 * frameRef.current.h * zoom,
+    };
+    applyView();
+    commitView();
+  }, [applyView, commitView]);
 
   frameRef.current = frame;
 
   useEffect(() => {
     fit();
   }, [fit, image]);
+
+  // Un rendu déclenché par le serveur au milieu d'un pincement réécrirait la
+  // transformation d'après l'état React, resté à la valeur d'avant le geste :
+  // le plateau reculerait d'un bond. On remet donc la vue vivante après chaque
+  // rendu, ce qui ne coûte qu'une affectation de chaîne.
+  useEffect(applyView);
 
   /* --- Le rendu ----------------------------------------------------------- */
 
@@ -452,18 +675,10 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
         <button type="button" onClick={fit} title="Tout voir">
           ⤢
         </button>
-        <button
-          type="button"
-          onClick={() => setView((v) => ({ ...v, zoom: Math.min(ZOOM_MAX, v.zoom * 1.25) }))}
-          title="Agrandir"
-        >
+        <button type="button" onClick={() => zoomBy(1.25)} title="Agrandir">
           +
         </button>
-        <button
-          type="button"
-          onClick={() => setView((v) => ({ ...v, zoom: Math.max(ZOOM_MIN, v.zoom / 1.25) }))}
-          title="Réduire"
-        >
+        <button type="button" onClick={() => zoomBy(1 / 1.25)} title="Réduire">
           −
         </button>
       </div>
