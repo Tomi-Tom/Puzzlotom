@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { DEFAULT_OPTIONS, PIECE_COUNTS, gridFor, type PuzzleOptions } from '@puzzlotom/engine';
 
 import { BackToHub } from '../components/BackToHub.js';
+import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 import { humanBytes, prepareImage, type PreparedImage } from '../lib/image.js';
@@ -85,7 +86,10 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
     <div className="page">
       <main className="sheet">
         <header className="home-head">
-          <BackToHub />
+          <div className="row">
+            <BackToHub />
+            <Signature />
+          </div>
           <h1 className="title">Puzzlotom</h1>
           <p className="lede">
             Votre image, découpée en pièces, à reconstituer seul ou à plusieurs sur la même

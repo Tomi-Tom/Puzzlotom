@@ -360,6 +360,42 @@ body {
   flex-wrap: wrap;
 }
 
+/* --- La signature de l'auteur --------------------------------------------- */
+
+/**
+ * Toute la feuille tient sous une lampe : au survol, c'est elle qui répond. Le
+ * nom passe du carton au halo et prend la chaleur de l'ampoule, sans qu'un seul
+ * pixel se déplace — ici la règle « rien ne bouge » vaut aussi pour les liens.
+ *
+ * Le soulignement existe en permanence, dans le trait le plus discret : il ne
+ * fait que changer de couleur, alors qu'un trait qui apparaît ferait sursauter
+ * la ligne de texte. Les transitions sont déjà écrasées plus bas quand le
+ * système demande moins de mouvement : la lumière se pose alors d'un coup.
+ */
+.signature {
+  margin: 0;
+  color: var(--encre-lo);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+.signature__link {
+  color: var(--encre-mid);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--trait);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 220ms ease, text-shadow 220ms ease, text-decoration-color 220ms ease;
+}
+
+.signature__link:hover,
+.signature__link:focus-visible {
+  color: var(--halo);
+  text-decoration-color: rgb(242 217 168 / 0.5);
+  text-shadow: 0 0 16px rgb(242 217 168 / 0.45), 0 0 3px rgb(242 217 168 / 0.3);
+}
+
 .code {
   border: 0;
   background: none;
