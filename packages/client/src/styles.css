@@ -436,6 +436,7 @@ body {
 }
 
 .signature__link {
+  position: relative;
   color: var(--encre-mid);
   font-weight: 600;
   text-decoration: underline;
@@ -443,6 +444,20 @@ body {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: color 220ms ease, text-shadow 220ms ease, text-decoration-color 220ms ease;
+}
+
+/*
+ * La zone du doigt, étendue sans que le nom grossisse.
+ *
+ * Quatorze pixels de haut : à la souris c'est une cible, au pouce c'est un
+ * hasard. Les boutons de cet écran ont tous reçu leur plancher de 44 px lors
+ * de la passe tactile ; le crédit y avait échappé, parce qu'il ne ressemble
+ * pas à une commande — et c'est justement le motif que le document décrit.
+ */
+.signature__link::after {
+  content: '';
+  position: absolute;
+  inset: -0.95rem -0.6rem;
 }
 
 .signature__link:hover,
