@@ -83,7 +83,21 @@ export const useStore = create<StoreState>((set, get) => ({
   setPlayerId: (playerId) => set({ playerId }),
 
   applySync: (room, game) => {
-    set({ room, game });
+    set((state) => {
+      if (game === null) return { room, game };
+      // Un fantôme ne doit survivre que tant que quelqu'un tient encore la
+      // pièce. Sans ce nettoyage, un fantôme entre dans `dragging` et n'en
+      // ressort jamais : Board.tsx le repeint dans le DOM à chaque nouveau
+      // fantôme, y compris ceux de pièces posées depuis longtemps, et React
+      // ne réécrit plus une pièce dont la position n'a pas changé de son
+      // point de vue. C'était le P0 de l'audit : « Puzzle terminé, 12/12 »
+      // sur un cadre vide, écart mesuré jusqu'à 646 px.
+      const dragging = { ...state.dragging };
+      for (const piece of game.pieces) {
+        if (piece.heldBy === null) delete dragging[piece.id];
+      }
+      return { room, game, dragging };
+    });
   },
 
   setImage: (image) => set({ image }),
