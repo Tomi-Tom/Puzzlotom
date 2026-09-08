@@ -209,22 +209,6 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
                 )}
               </div>
 
-              <label className="toggle">
-                <input
-                  type="checkbox"
-                  checked={options.rotation}
-                  onChange={() =>
-                    setOptions((current) => ({ ...current, rotation: !current.rotation }))
-                  }
-                />
-                <span>
-                  <strong>Pièces tournées</strong>
-                  <span className="hint">
-                    Chaque pièce démarre dans une orientation au hasard. Beaucoup plus difficile :
-                    à réserver aux habitués.
-                  </span>
-                </span>
-              </label>
             </>
           )}
 
