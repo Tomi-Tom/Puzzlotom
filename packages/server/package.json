@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit",
     "test": "vitest run",
-    "smoke:ws": "tsx src/smoke-ws.ts"
+    "smoke:ws": "tsx src/smoke-ws.ts",
+    "smoke:endurance": "tsx src/smoke-endurance.ts"
   },
   "dependencies": {
     "@puzzlotom/engine": "*",
