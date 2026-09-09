@@ -646,7 +646,16 @@ body {
   position: absolute;
   border-radius: 4px;
   background: rgb(244 236 225 / 0.05);
-  box-shadow: inset 0 0 0 2px var(--trait-fort);
+  /*
+   * Un seul anneau ne peut pas contraster avec une photo quelconque : sur
+   * une image claire il s'efface autant qu'un anneau sombre s'efface sur
+   * une image sombre. Les deux ensemble garantissent qu'au moins l'un se
+   * voit, quelle que soit la photo posée dans le cadre (audit : contraste
+   * mesuré à 1,2:1 ; garde-fou dans `lib/contrast.ts`).
+   */
+  box-shadow:
+    inset 0 0 0 3px rgb(244 236 225 / 0.9),
+    inset 0 0 0 6px rgb(20 16 12 / 0.65);
 }
 
 .piece {
