@@ -84,7 +84,16 @@ export const useStore = create<StoreState>((set, get) => ({
 
   applySync: (room, game) => {
     set((state) => {
-      if (game === null) return { room, game };
+      // Le serveur ne renvoie l'image qu'une fois par connexion
+      // (protocol.ts) : un `sync` plus tard porte `image: null` alors que
+      // la table en a une. On garde donc la dernière reçue tant que c'est
+      // la même table — Lobby.tsx et Table.tsx lisent `room.image`
+      // directement à chaque rendu, sans copie locale.
+      const sameRoom = state.room !== null && state.room.code === room.code;
+      const image = room.image ?? (sameRoom ? state.room?.image ?? null : null);
+      const nextRoom = image === room.image ? room : { ...room, image };
+
+      if (game === null) return { room: nextRoom, game };
       // Un fantôme ne doit survivre que tant que quelqu'un tient encore la
       // pièce. Sans ce nettoyage, un fantôme entre dans `dragging` et n'en
       // ressort jamais : Board.tsx le repeint dans le DOM à chaque nouveau
@@ -96,7 +105,7 @@ export const useStore = create<StoreState>((set, get) => ({
       for (const piece of game.pieces) {
         if (piece.heldBy === null) delete dragging[piece.id];
       }
-      return { room, game, dragging };
+      return { room: nextRoom, game, dragging };
     });
   },
 

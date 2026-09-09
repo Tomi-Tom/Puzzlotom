@@ -53,13 +53,11 @@ export function wireGame(io: MinimalIO): Wired {
 
   /** Envoie l'état à chaque joueur connecté de la table. */
   const push = (room: Room, events: GameEvent[] = []): void => {
-    const payload = {
-      room: mgr.roomView(room),
-      game: mgr.gameView(room),
-      events,
-      serverNow: Date.now(),
-    };
-    for (const socketId of mgr.audience(room)) io.to(socketId).emit('sync', payload);
+    const game = mgr.gameView(room);
+    const serverNow = Date.now();
+    for (const socketId of mgr.audience(room)) {
+      io.to(socketId).emit('sync', { room: mgr.roomView(room, socketId), game, events, serverNow });
+    }
   };
 
   mgr.onBroadcast((room, events) => push(room, events));

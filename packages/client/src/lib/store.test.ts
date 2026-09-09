@@ -82,3 +82,20 @@ describe('applySync efface les fantômes obsolètes', () => {
     expect(useStore.getState().dragging[7]).toBeDefined();
   });
 });
+
+describe('applySync garde l’image déjà reçue', () => {
+  it('ne remplace pas l’image par null quand la table n’a pas changé', () => {
+    useStore.getState().applySync(room({ image: 'data:image/png;base64,AAA' }), null);
+    expect(useStore.getState().room?.image).toBe('data:image/png;base64,AAA');
+
+    // Le sync suivant (un joueur qui rejoint, par exemple) ne la renvoie plus.
+    useStore.getState().applySync(room({ image: null }), null);
+    expect(useStore.getState().room?.image).toBe('data:image/png;base64,AAA');
+  });
+
+  it('efface l’image en changeant de table', () => {
+    useStore.getState().applySync(room({ code: 'ABCD', image: 'data:image/png;base64,AAA' }), null);
+    useStore.getState().applySync(room({ code: 'WXYZ', image: null }), null);
+    expect(useStore.getState().room?.image).toBeNull();
+  });
+});

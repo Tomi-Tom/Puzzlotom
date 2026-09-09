@@ -82,6 +82,8 @@ export interface Room {
   image: string | null;
   imageName: string | null;
   imageRatio: number;
+  /** Connexions qui ont déjà reçu l'image de cette table. */
+  imageSeenBy: Set<string>;
   /** Dernier signe de vie par verrou, pour l'expiration (R51). */
   heldSince: Record<number, number>;
   touchedAt: number;
@@ -161,6 +163,7 @@ export class RoomManager {
       image: null,
       imageName: null,
       imageRatio: 1,
+      imageSeenBy: new Set(),
       heldSince: {},
       touchedAt: Date.now(),
     };
@@ -242,6 +245,9 @@ export class RoomManager {
     found.room.image = data;
     found.room.imageName = cleanName(name) || 'image';
     found.room.imageRatio = ratio;
+    // Une nouvelle image doit repartir vers tout le monde, y compris ceux
+    // qui avaient déjà reçu la précédente.
+    found.room.imageSeenBy = new Set();
     found.room.touchedAt = Date.now();
     this.broadcast(found.room, []);
   }
@@ -369,7 +375,7 @@ export class RoomManager {
     return changed;
   }
 
-  roomView(room: Room): RoomView {
+  roomView(room: Room, forSocketId?: string): RoomView {
     const players: PlayerInfo[] = room.players.map((player) => ({
       id: player.id,
       name: player.name,
@@ -379,13 +385,26 @@ export class RoomManager {
       placed: player.placed,
     }));
 
+    // L'image ne repart que vers qui ne l'a pas encore : `protocol.ts`
+    // promet « envoyée une seule fois par destinataire », et c'est elle qui
+    // pesait 58 Kio à chaque `sync` tant que rien ne s'en souvenait
+    // (audit, P1).
+    let image = room.image;
+    if (forSocketId !== undefined) {
+      if (room.imageSeenBy.has(forSocketId)) {
+        image = null;
+      } else if (room.image !== null) {
+        room.imageSeenBy.add(forSocketId);
+      }
+    }
+
     return {
       code: room.code,
       status: room.status,
       options: { ...room.options },
       hostId: room.hostId,
       players,
-      image: room.image,
+      image,
       imageName: room.imageName,
       reconnectGraceMs: RECONNECT_GRACE_MS,
     };
