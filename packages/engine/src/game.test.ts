@@ -276,3 +276,40 @@ describe('la rotation', () => {
     expect(state.pieces[0]?.turn).toBe((before + 1) % 4);
   });
 });
+
+describe('la fin de la partie', () => {
+  it('enregistre le vrai instant de fin quand il est fourni à l’action', () => {
+    let state = start(12, 1);
+    const grid = state.grid;
+    for (let id = 0; id < 11; id += 1) {
+      const piece = state.pieces[id];
+      if (!piece) continue;
+      state = act(state, { type: 'grab', piece: id });
+      state = act(state, { type: 'drop', piece: id, to: homeOf(piece, grid) });
+    }
+    const last = state.pieces[11];
+    if (!last) throw new Error('pièce manquante');
+    state = act(state, { type: 'grab', piece: 11 });
+    const step = applyAction(state, { type: 'drop', piece: 11, to: homeOf(last, grid) }, ME, 6_500);
+
+    expect(step.state.finishedAt).toBe(6_500);
+    expect(step.events).toContainEqual({ type: 'solved', ms: 6_500 - state.startedAt });
+  });
+
+  it('garde l’ancien repli quand aucun instant n’est fourni', () => {
+    let state = start(12, 1);
+    const grid = state.grid;
+    for (let id = 0; id < 11; id += 1) {
+      const piece = state.pieces[id];
+      if (!piece) continue;
+      state = act(state, { type: 'grab', piece: id });
+      state = act(state, { type: 'drop', piece: id, to: homeOf(piece, grid) });
+    }
+    const last = state.pieces[11];
+    if (!last) throw new Error('pièce manquante');
+    state = act(state, { type: 'grab', piece: 11 });
+    const step = applyAction(state, { type: 'drop', piece: 11, to: homeOf(last, grid) }, ME);
+
+    expect(step.state.finishedAt).toBe(state.startedAt + 1);
+  });
+});

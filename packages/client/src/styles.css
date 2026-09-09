@@ -784,6 +784,27 @@ body {
   font-size: 1.8rem;
 }
 
+/*
+ * Le classement de fin : une ligne par joueur, sa couleur devant son nom.
+ * Il n'apparaît qu'à plusieurs — seul, un classement d'une ligne ne dit rien.
+ */
+.done-scores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--encre-mid);
+}
+
+.done-scores li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 /* --- Avis et déconnexion --------------------------------------------------- */
 
 .offline {

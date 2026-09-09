@@ -16,6 +16,7 @@ import { BackToHub } from '../components/BackToHub.js';
 import { leaveTable } from '../lib/actions.js';
 import { loadImage } from '../lib/image.js';
 import { useStore } from '../lib/store.js';
+import { formatDuration, summarize } from '../lib/summary.js';
 
 export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.Element {
   const image = useStore((state) => state.image);
@@ -36,6 +37,7 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
   }, [room.image, setImage]);
 
   const percent = game.total === 0 ? 0 : Math.round((game.done / game.total) * 100);
+  const summary = summarize(room, game);
   const solved = game.finishedAt !== null;
 
   return (
@@ -105,9 +107,19 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
         <div className="done">
           <p className="done-title">Puzzle terminé</p>
           <p className="hint">
-            {game.total} pièces, à {room.players.length > 1 ? `${String(room.players.length)}` : 'vous'}
-            {room.players.length > 1 ? ' joueurs' : ' seul'}.
+            {game.total} pièces{room.players.length > 1 ? `, à ${String(room.players.length)} joueurs` : ', seul'}
+            {summary.durationMs !== null ? ` · ${formatDuration(summary.durationMs)}` : ''}
           </p>
+          {summary.scores.length > 1 && (
+            <ul className="done-scores">
+              {summary.scores.map((score) => (
+                <li key={score.id}>
+                  <span className="dot" style={{ background: score.color }} aria-hidden="true" />
+                  {score.name} · {score.placed}
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="row">
             <a href="https://arcade.tombp.fr" className="btn btn--ghost">
               Retour à l’arcade

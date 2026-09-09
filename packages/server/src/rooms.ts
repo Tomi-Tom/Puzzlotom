@@ -281,7 +281,7 @@ export class RoomManager {
     this.expireHolds(room);
 
     try {
-      const { state, events } = applyAction(room.game, action, player.id);
+      const { state, events } = applyAction(room.game, action, player.id, Date.now());
       room.game = state;
       room.touchedAt = Date.now();
 

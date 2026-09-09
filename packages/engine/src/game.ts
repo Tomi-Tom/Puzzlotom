@@ -221,7 +221,7 @@ function applyMove(state: GameState, id: number, to: Point, by: string): GameSte
  * L'ordre compte : sans lui, une pièce lâchée à sa place mais aussi près d'un
  * voisin flottant emmènerait tout le cadre avec elle.
  */
-function applyDrop(state: GameState, id: number, to: Point, by: string): GameStep {
+function applyDrop(state: GameState, id: number, to: Point, by: string, now?: number): GameStep {
   const piece = pieceOf(state, id);
   requireHold(state, piece, by);
 
@@ -245,8 +245,9 @@ function applyDrop(state: GameState, id: number, to: Point, by: string): GameSte
   }
 
   if (next.finishedAt === null && next.done === next.pieces.length) {
-    next = { ...next, finishedAt: state.startedAt + 1 };
-    events.push({ type: 'solved', ms: 0 });
+    const finishedAt = now ?? state.startedAt + 1;
+    next = { ...next, finishedAt };
+    events.push({ type: 'solved', ms: finishedAt - state.startedAt });
   }
 
   return { state: next, events };
@@ -366,7 +367,7 @@ function applyRelease(state: GameState, id: number, by: string): GameStep {
  * `by` est l'identifiant du joueur : c'est lui qui fait respecter le verrou.
  * Le moteur ne modifie jamais l'état reçu.
  */
-export function applyAction(state: GameState, action: Action, by: string): GameStep {
+export function applyAction(state: GameState, action: Action, by: string, now?: number): GameStep {
   if (state.finishedAt !== null) {
     throw new IllegalActionError('game-over', 'Le puzzle est terminé');
   }
@@ -377,7 +378,7 @@ export function applyAction(state: GameState, action: Action, by: string): GameS
     case 'move':
       return applyMove(state, action.piece, action.to, by);
     case 'drop':
-      return applyDrop(state, action.piece, action.to, by);
+      return applyDrop(state, action.piece, action.to, by, now);
     case 'turn':
       return applyTurn(state, action.piece, by);
     case 'release':
