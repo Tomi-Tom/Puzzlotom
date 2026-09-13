@@ -266,11 +266,21 @@ body {
  * C'est la première action du jeu et la plus engageante : lui donner la taille
  * d'un champ de formulaire serait dire qu'elle compte autant qu'un pseudo.
  */
+/*
+ * Le dépôt d'image prend l'écran tant qu'il est vide.
+ *
+ * C'est la seule décision qui donne envie de jouer, et elle était réduite à un
+ * encadré de 1,6 rem sous deux réglages qu'on ne peut pas encore prendre. Les
+ * 26 rem garantissent qu'on ne peut pas le manquer, et le plafond à 60 vh
+ * garde le bouton principal au-dessus du pli en 1280 × 800.
+ */
 .drop {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
+  min-height: min(60vh, 26rem);
   padding: 1.6rem 1rem;
   border-radius: 12px;
   background: var(--bois);
@@ -291,7 +301,10 @@ body {
   }
 }
 
+/* Une fois l'image choisie, il se retire : le pseudo, le nombre de pièces et
+   le bouton arrivent, et c'est à eux d'être au-dessus du pli. */
 .drop--filled {
+  min-height: 0;
   padding: 0.8rem;
 }
 

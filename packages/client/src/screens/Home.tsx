@@ -103,17 +103,6 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
         </header>
 
         <section className="card">
-          <label className="field">
-            <span className="field-label">Votre pseudo</span>
-            <input
-              className="input"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Tom"
-              maxLength={16}
-            />
-          </label>
-
           <div className="tabs" role="tablist">
             {(['create', 'join'] as const).map((id) => (
               <button
@@ -130,19 +119,32 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
           </div>
 
           {mode === 'join' ? (
-            <label className="field">
-              <span className="field-label">Code de la table</span>
-              <input
-                className="input input--code"
-                value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
-                placeholder="ABCD"
-                maxLength={4}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') void go();
-                }}
-              />
-            </label>
+            <>
+              <label className="field">
+                <span className="field-label">Votre pseudo</span>
+                <input
+                  className="input"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Tom"
+                  maxLength={16}
+                />
+              </label>
+
+              <label className="field">
+                <span className="field-label">Code de la table</span>
+                <input
+                  className="input input--code"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
+                  placeholder="ABCD"
+                  maxLength={4}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') void go();
+                  }}
+                />
+              </label>
+            </>
           ) : (
             <>
               <div
@@ -190,29 +192,49 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
                 />
               </div>
 
-              <div className="field">
-                <span className="field-label">Nombre de pièces</span>
-                <div className="chips">
-                  {PIECE_COUNTS.map((count) => (
-                    <button
-                      key={count}
-                      type="button"
-                      className={`chip${options.pieces === count ? ' chip--on' : ''}`}
-                      onClick={() => setOptions((current) => ({ ...current, pieces: count }))}
-                    >
-                      {count}
-                    </button>
-                  ))}
-                </div>
-                {grid !== null && (
-                  <p className="hint">
-                    Sur votre image : {grid.cols} × {grid.rows}, soit{' '}
-                    <strong>{realCount} pièces</strong>. Le compte s’ajuste au format pour que
-                    les pièces restent carrées.
-                  </p>
-                )}
-              </div>
+              {/*
+                Tant qu'aucune image n'est choisie, il n'y a rien d'autre à
+                décider : le dépôt prend l'écran, et le bouton reste juste en
+                dessous. Le pseudo et le nombre de pièces ne descendent la page
+                qu'une fois la seule décision qui compte prise.
+              */}
+              {picture !== null && (
+                <>
+                  <label className="field">
+                    <span className="field-label">Votre pseudo</span>
+                    <input
+                      className="input"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="Tom"
+                      maxLength={16}
+                    />
+                  </label>
 
+                  <div className="field">
+                    <span className="field-label">Nombre de pièces</span>
+                    <div className="chips">
+                      {PIECE_COUNTS.map((count) => (
+                        <button
+                          key={count}
+                          type="button"
+                          className={`chip${options.pieces === count ? ' chip--on' : ''}`}
+                          onClick={() => setOptions((current) => ({ ...current, pieces: count }))}
+                        >
+                          {count}
+                        </button>
+                      ))}
+                    </div>
+                    {grid !== null && (
+                      <p className="hint">
+                        Sur votre image : {grid.cols} × {grid.rows}, soit{' '}
+                        <strong>{realCount} pièces</strong>. Le compte s’ajuste au format pour
+                        que les pièces restent carrées.
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
             </>
           )}
 
