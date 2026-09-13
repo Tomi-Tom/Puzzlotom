@@ -48,6 +48,14 @@ beforeEach(() => {
   useStore.getState().reset();
 });
 
+describe('geste 4 — le soulèvement', () => {
+  it('porte la classe « en main » pendant qu’elle est saisie', () => {
+    render(<Board room={ROOM} game={game([makePiece()])} />);
+    fireEvent.pointerDown(screen.getByTestId('piece-0'), { pointerId: 1, clientX: 0, clientY: 0 });
+    expect(screen.getByTestId('piece-0').className).toContain('piece--lifted');
+  });
+});
+
 describe('geste 3 — la tranche', () => {
   it('porte une tranche de carton tant qu’elle n’est pas posée', () => {
     render(<Board room={ROOM} game={game([makePiece({ placed: false })])} />);

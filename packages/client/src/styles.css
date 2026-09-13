@@ -724,8 +724,23 @@ body {
  * donc aux quelques pièces réellement en vol, et les autres se détachent par un
  * simple liseré, qui ne coûte rien.
  */
+/*
+ * Geste 4 — le soulèvement.
+ *
+ * Le dégagement de 44 px au doigt ne suffit pas à faire lire « en main » : la
+ * pièce paraît juste décalée. Quatre pour cent de plus et une ombre plus
+ * longue, et elle décolle du feutre.
+ *
+ * L'échelle porte sur `.piece-face`, jamais sur `.piece` : celle-là porte la
+ * `translate3d` écrite par `paint()`, et une seconde transform l'écraserait.
+ */
 .piece--lifted {
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.6));
+  filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.45));
+}
+
+.piece--lifted .piece-face {
+  transform: scale(1.04);
+  transform-origin: center;
 }
 
 .piece:active {
