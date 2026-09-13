@@ -48,6 +48,23 @@ beforeEach(() => {
   useStore.getState().reset();
 });
 
+describe('geste 8 — la dernière pièce', () => {
+  it('assombrit le plateau quand il ne reste qu’une pièce', () => {
+    const pieces = [makePiece({ id: 0, placed: false }), makePiece({ id: 1, placed: true, group: 1 })];
+    render(<Board room={ROOM} game={{ ...game(pieces), done: 1, total: 2 }} />);
+    expect(screen.getByTestId('board-surface').className).toContain('board-surface--last');
+  });
+
+  it('ne l’assombrit pas quand il en reste deux, ni quand tout est posé', () => {
+    const deux = [makePiece({ id: 0 }), makePiece({ id: 1, group: 1 })];
+    const { rerender } = render(<Board room={ROOM} game={{ ...game(deux), done: 0, total: 2 }} />);
+    expect(screen.getByTestId('board-surface').className).not.toContain('board-surface--last');
+
+    rerender(<Board room={ROOM} game={{ ...game(deux), done: 2, total: 2 }} />);
+    expect(screen.getByTestId('board-surface').className).not.toContain('board-surface--last');
+  });
+});
+
 describe('geste 6 — la main de l’autre', () => {
   const AVEC_ZOE: RoomView = {
     ...ROOM,

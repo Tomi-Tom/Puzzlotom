@@ -610,6 +610,16 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
   const source = image?.src ?? '';
 
   /**
+   * Geste 8 — la dernière pièce.
+   *
+   * Quand il n'en reste qu'une, le reste du plateau s'assombrit : le voile
+   * passe sous les pièces non posées et par-dessus tout ce qui l'est déjà, si
+   * bien que la seule qui compte encore est la seule qui reste claire. Le
+   * cadre, lui, s'allume au laiton.
+   */
+  const remaining = game.total - game.done;
+
+  /**
    * Ramène une pièce (et son groupe) au centre du cadre.
    *
    * Même chemin que le lâcher d'un vrai glissement : on pose d'abord chez soi
@@ -631,7 +641,8 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
   return (
     <div
       ref={surfaceRef}
-      className="board-surface"
+      data-testid="board-surface"
+      className={`board-surface${remaining === 1 ? ' board-surface--last' : ''}`}
       onPointerDown={onSurfaceDown}
       onWheel={onWheel}
     >

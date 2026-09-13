@@ -681,6 +681,30 @@ body {
   will-change: transform;
 }
 
+/*
+ * Geste 8 — la dernière pièce.
+ *
+ * Le voile vit **dans** `.board-world`, pas sur la surface : le monde porte une
+ * `transform`, donc son propre contexte d'empilement, et un voile posé en
+ * dehors passerait au-dessus ou en dessous de tout le plateau d'un bloc. À
+ * l'intérieur, il se glisse entre les pièces posées (z 1) et celles qui ne le
+ * sont pas (z 10) — la seule qui reste à placer est la seule qui reste claire.
+ */
+.board-surface--last .board-world::before {
+  content: '';
+  position: absolute;
+  inset: -50vmax;
+  z-index: 5;
+  background: rgb(20 16 12 / 0.35);
+  pointer-events: none;
+}
+
+.board-surface--last .board-frame {
+  box-shadow:
+    inset 0 0 0 3px var(--laiton),
+    inset 0 0 40px -8px var(--laiton);
+}
+
 /** Le cadre : un sous-main clair, là où le puzzle doit se reconstituer. */
 /*
  * Le cadre est une cuvette : un creux de feutre, un bord biseauté, une ombre
