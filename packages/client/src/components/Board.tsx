@@ -37,7 +37,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 
-import type { GameView, PieceView, RoomView } from '@puzzlotom/engine';
+import { isBorder, type GameView, type PieceView, type RoomView } from '@puzzlotom/engine';
 
 import { act, drag } from '../lib/actions.js';
 import { BOX, OVER, piecePath } from '../lib/shape.js';
@@ -84,10 +84,15 @@ interface View {
  * cherche une pièce à deux bosses et deux creux, et la trame montre où de telles
  * cases attendent.
  *
- * Les deux sont indépendantes et cumulables. Aucune ne dit *quelle* pièce va où :
- * c'est la limite, et elle est nette.
+ * **Bords d'abord.** Un liseré de laiton sur les pièces qui touchent le cadre.
+ * C'est la première chose qu'on fait devant un vrai puzzle — le contour — et
+ * c'est la seule aide qui ne montre pas l'image : elle ne dit pas où va une
+ * pièce, elle dit par où commencer.
+ *
+ * Les trois sont indépendantes et cumulables. Aucune ne dit *quelle* pièce va
+ * où : c'est la limite, et elle est nette.
  */
-type Aid = { ghost: boolean; grid: boolean };
+type Aid = { ghost: boolean; grid: boolean; border: boolean };
 
 export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.Element {
   const image = useStore((state) => state.image);
@@ -99,7 +104,7 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
   /** Les nœuds de chaque pièce, pour les bouger sans passer par React. */
   const nodes = useRef(new Map<number, HTMLDivElement>());
 
-  const [aid, setAid] = useState<Aid>({ ghost: false, grid: false });
+  const [aid, setAid] = useState<Aid>({ ghost: false, grid: false, border: false });
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -109,6 +114,7 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
       const key = event.key.toLowerCase();
       if (key === 'm') setAid((current) => ({ ...current, ghost: !current.ghost }));
       if (key === 'n') setAid((current) => ({ ...current, grid: !current.grid }));
+      if (key === 'b') setAid((current) => ({ ...current, border: !current.border }));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -652,7 +658,11 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
                 if (node === null) nodes.current.delete(piece.id);
                 else nodes.current.set(piece.id, node);
               }}
-              className={`piece${piece.placed ? ' piece--placed' : ''}${held ? ' piece--held' : ''}`}
+              className={`piece${piece.placed ? ' piece--placed' : ''}${held ? ' piece--held' : ''}${
+                aid.border && !piece.placed && isBorder(game.grid, piece.col, piece.row)
+                  ? ' piece--border-hint'
+                  : ''
+              }`}
               data-testid={`piece-${String(piece.id)}`}
               style={{
                 width: cell.w * BOX,
@@ -727,13 +737,18 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
       </div>
 
       <div className="board-tools">
+        {/*
+          « M » et « N » ne voulaient rien dire : au doigt, sans survol pour
+          révéler le `title`, c'étaient deux lettres. Le pictogramme et le mot
+          restent ensemble — le premier se repère, le second se comprend.
+        */}
         <button
           type="button"
           className={aid.ghost ? 'on' : ''}
           onClick={() => setAid((current) => ({ ...current, ghost: !current.ghost }))}
           title="Fantôme de l’image sous le cadre — touche M"
         >
-          M
+          <span aria-hidden="true">🖼</span> Calque
         </button>
         <button
           type="button"
@@ -741,7 +756,15 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
           onClick={() => setAid((current) => ({ ...current, grid: !current.grid }))}
           title="Trame des emplacements — touche N"
         >
-          N
+          <span aria-hidden="true">▦</span> Trame
+        </button>
+        <button
+          type="button"
+          className={aid.border ? 'on' : ''}
+          onClick={() => setAid((current) => ({ ...current, border: !current.border }))}
+          title="Éclaire les pièces du contour — touche B"
+        >
+          <span aria-hidden="true">⬚</span> Bords d’abord
         </button>
         <button type="button" onClick={fit} title="Tout voir">
           ⤢

@@ -772,20 +772,32 @@ body {
   bottom: calc(0.7rem + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 0.4rem;
 }
 
+/*
+ * Les commandes nommées sont des pastilles, pas des carrés : elles s'élargissent
+ * pour dire ce qu'elles font, et gardent leurs 44 px de haut et de large
+ * minimum. Le zoom et le cadrage restent des carrés — leur signe est le mot.
+ */
 .board-tools button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.6rem;
   border: 0;
   border-radius: 12px;
   background: color-mix(in srgb, var(--bois-clair) 92%, transparent);
   box-shadow: inset 0 0 0 1px var(--trait-fort);
   color: var(--encre);
-  font-size: 1.05rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -839,6 +851,12 @@ body {
     overflow-x: auto;
     background: linear-gradient(0deg, var(--nuit), transparent);
   }
+}
+
+/* « Bords d'abord » : un liseré de laiton sur ce qui touche le cadre. C'est la
+   seule aide qui ne montre pas l'image — elle dit par où commencer. */
+.piece--border-hint {
+  box-shadow: 0 0 0 2px rgb(224 163 60 / 0.55);
 }
 
 .waiting {
@@ -1114,12 +1132,15 @@ body {
   /*
    * En colonne, cinq boutons de 44 px faisaient une barre de 246 px sur le
    * bord droit — un tiers de la hauteur du plateau, posé sur les pièces. En
-   * deux colonnes, la même chose tient en trois rangées et libère le bas de
-   * l'écran, qui est justement l'endroit où l'on pose les pièces qu'on trie.
+   * rangées qui se remplissent par la droite, les six tiennent en trois lignes
+   * et libèrent le bas de l'écran, qui est justement l'endroit où le tiroir
+   * range les pièces qu'on trie.
    */
   .board-tools {
-    display: grid;
-    grid-template-columns: repeat(2, 44px);
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: min(15rem, 60vw);
     gap: 0.4rem;
     /* Et ils remontent d'une hauteur de tiroir : deux surfaces tactiles
        superposées, c'est une des deux qu'on ne touche jamais. */

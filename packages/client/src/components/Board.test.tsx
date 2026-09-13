@@ -48,6 +48,25 @@ beforeEach(() => {
   useStore.getState().reset();
 });
 
+describe('les aides du plateau', () => {
+  it('nomme ses commandes : Calque, Trame, Bords d’abord', () => {
+    render(<Board room={ROOM} game={game([makePiece()])} />);
+    expect(screen.getByRole('button', { name: /calque/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /trame/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /bords d.abord/i })).toBeInTheDocument();
+  });
+
+  it('« Bords d’abord » n’éclaire que les pièces de contour', () => {
+    // Sur une grille 4 × 3, (0, 0) touche le cadre et (1, 1) non.
+    const border = makePiece({ id: 0, col: 0, row: 0 });
+    const inner = makePiece({ id: 1, col: 1, row: 1, group: 1 });
+    render(<Board room={ROOM} game={game([border, inner])} />);
+    fireEvent.click(screen.getByRole('button', { name: /bords d.abord/i }));
+    expect(screen.getByTestId('piece-0').className).toContain('piece--border-hint');
+    expect(screen.getByTestId('piece-1').className).not.toContain('piece--border-hint');
+  });
+});
+
 describe('le tiroir de tri', () => {
   it('donne une commande par pièce encore libre, pour qu’aucune ne reste hors de portée', () => {
     // Sous 600 px, le hors-champ est inatteignable sans naviguer : chaque
