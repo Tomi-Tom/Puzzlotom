@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { GameView, RoomView } from '@puzzlotom/engine';
@@ -46,6 +46,33 @@ const ROOM: RoomView = {
 
 beforeEach(() => {
   useStore.getState().reset();
+});
+
+describe('le tiroir de tri', () => {
+  it('donne une commande par pièce encore libre, pour qu’aucune ne reste hors de portée', () => {
+    // Sous 600 px, le hors-champ est inatteignable sans naviguer : chaque
+    // pièce libre a son bouton dans le tiroir. L'affichage, lui, est purement
+    // CSS — jsdom ne l'évalue pas, et c'est voulu (pas de logique JS sur la
+    // largeur de la fenêtre).
+    render(<Board room={ROOM} game={game([makePiece(), makePiece({ id: 1, col: 1, group: 1 })])} />);
+    const tiroir = screen.getByTestId('board-tray');
+    expect(tiroir).toBeInTheDocument();
+    expect(within(tiroir).getAllByRole('button')).toHaveLength(2);
+  });
+
+  it('ramène la pièce dans le cadre au lieu de l’y poser', () => {
+    render(<Board room={ROOM} game={game([makePiece({ at: { x: -0.8, y: -0.8 } })])} />);
+    useStore.getState().applySync(ROOM, game([makePiece({ at: { x: -0.8, y: -0.8 } })]));
+
+    const tiroir = screen.getByTestId('board-tray');
+    fireEvent.click(within(tiroir).getAllByRole('button')[0] as HTMLElement);
+
+    // La pièce a bougé vers le centre du cadre — mais elle n'est pas posée :
+    // l'aimantation reste au lâcher, elle appartient au serveur.
+    const piece = useStore.getState().game?.pieces[0];
+    expect(piece?.at).toEqual({ x: 0.5, y: 0.5 });
+    expect(piece?.placed).toBe(false);
+  });
 });
 
 describe('le fantôme de glissement (régression P0)', () => {

@@ -18,13 +18,14 @@ describe('contrastRatio', () => {
 describe('le cadre du plateau reste lisible sur n’importe quelle photo', () => {
   // Deux anneaux, l'un clair et l'un sombre : sur un fond clair c'est le
   // sombre qui porte le contraste, sur un fond sombre c'est le clair —
-  // voir styles.css, `.board-frame`. La couleur de l'anneau sombre
-  // deviendra `--nuit` à la tâche 5.1.
-  const CLAIR = '#f4ece1';
+  // voir styles.css, `.board-frame`. Les deux couleurs sont celles de la
+  // palette posée à la tâche 5.1 : le carton et la nuit.
+  const CLAIR = '#e8dcc8';
   const SOMBRE = '#14100c';
 
-  it('l’anneau clair contraste sur un fond de bois sombre', () => {
-    expect(contrastRatio(CLAIR, '#1b1712')).toBeGreaterThanOrEqual(3);
+  it('l’anneau clair contraste sur le feutre du cadre', () => {
+    // Le creux de la cuvette, `color-mix(--feutre 88%, black)`.
+    expect(contrastRatio(CLAIR, '#284033')).toBeGreaterThanOrEqual(3);
   });
 
   it('l’anneau sombre contraste sur une photo claire représentative', () => {

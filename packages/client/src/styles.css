@@ -682,20 +682,28 @@ body {
 }
 
 /** Le cadre : un sous-main clair, là où le puzzle doit se reconstituer. */
+/*
+ * Le cadre est une cuvette : un creux de feutre, un bord biseauté, une ombre
+ * portée depuis le haut. C'est là que le puzzle se reconstitue, et c'est le
+ * seul grand aplat de la feuille — il doit se lire comme une matière, pas
+ * comme un rectangle vide.
+ */
 .board-frame {
   position: absolute;
-  border-radius: 4px;
-  background: rgb(244 236 225 / 0.05);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--feutre) 88%, black);
   /*
    * Un seul anneau ne peut pas contraster avec une photo quelconque : sur
    * une image claire il s'efface autant qu'un anneau sombre s'efface sur
    * une image sombre. Les deux ensemble garantissent qu'au moins l'un se
    * voit, quelle que soit la photo posée dans le cadre (audit : contraste
-   * mesuré à 1,2:1 ; garde-fou dans `lib/contrast.ts`).
+   * mesuré à 1,2:1 ; garde-fou dans `lib/contrast.ts`). Le troisième n'est
+   * pas un anneau : c'est l'ombre du bord, qui donne le creux.
    */
   box-shadow:
-    inset 0 0 0 3px rgb(244 236 225 / 0.9),
-    inset 0 0 0 6px rgb(20 16 12 / 0.65);
+    inset 0 0 0 3px rgb(232 220 200 / 0.9),
+    inset 0 0 0 6px rgb(20 16 12 / 0.65),
+    inset 0 10px 24px -6px rgb(0 0 0 / 0.55);
 }
 
 .piece {
@@ -784,6 +792,52 @@ body {
 @media (hover: hover) {
   .board-tools button:hover {
     background: var(--bois-bord);
+  }
+}
+
+/*
+ * Le tiroir de tri, sous 640 px.
+ *
+ * Sur un téléphone, les pièces non posées sont dispersées hors du cadre, à une
+ * ou deux largeurs d'écran : certaines ne se retrouvent jamais. La bande du
+ * bas les range toutes sur une ligne qui défile — `overflow-x` dans un
+ * conteneur, ce que `docs/mobile.md` autorise, et jamais sur la page.
+ *
+ * Au-dessus, il n'a pas lieu d'être : l'écran montre déjà tout. Le seuil est
+ * celui de la barre d'outils, qui remonte d'autant pour ne pas s'y superposer.
+ */
+.board-tray {
+  display: none;
+}
+
+.board-tray-piece {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background-color: var(--bois-clair);
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+  cursor: pointer;
+}
+
+.board-tray-piece:focus-visible {
+  outline: 2px solid var(--laiton);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .board-tray {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.5rem calc(0.75rem + env(safe-area-inset-right))
+      calc(0.5rem + env(safe-area-inset-bottom)) calc(0.75rem + env(safe-area-inset-left));
+    overflow-x: auto;
+    background: linear-gradient(0deg, var(--nuit), transparent);
   }
 }
 
@@ -1067,6 +1121,9 @@ body {
     display: grid;
     grid-template-columns: repeat(2, 44px);
     gap: 0.4rem;
+    /* Et ils remontent d'une hauteur de tiroir : deux surfaces tactiles
+       superposées, c'est une des deux qu'on ne touche jamais. */
+    bottom: calc(4.4rem + env(safe-area-inset-bottom));
   }
 
   .code--small {

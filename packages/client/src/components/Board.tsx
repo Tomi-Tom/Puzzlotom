@@ -573,6 +573,25 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
 
   const source = image?.src ?? '';
 
+  /**
+   * Ramène une pièce (et son groupe) au centre du cadre.
+   *
+   * Même chemin que le lâcher d'un vrai glissement : on pose d'abord chez soi
+   * pour que le geste réponde, on prévient le serveur ensuite. Sans ce second
+   * temps, la pièce revenait à sa place au `sync` suivant et les autres
+   * joueurs ne la voyaient jamais bouger.
+   */
+  const bring = useCallback(
+    (piece: PieceView) => {
+      const dx = 0.5 - piece.at.x;
+      const dy = 0.5 - piece.at.y;
+      const ids = game.pieces.filter((entry) => entry.group === piece.group).map((entry) => entry.id);
+      nudge(ids, dx, dy);
+      act({ type: 'drop', piece: piece.id, to: { x: piece.at.x + dx, y: piece.at.y + dy } });
+    },
+    [game.pieces, nudge],
+  );
+
   return (
     <div
       ref={surfaceRef}
@@ -668,6 +687,45 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
         })}
       </div>
 
+      {/*
+        Le tiroir de tri, sous 600 px.
+        *
+        Sur un téléphone, les pièces non posées sont dispersées hors du cadre,
+        à une ou deux largeurs d'écran : on ne peut les atteindre qu'en
+        naviguant à l'aveugle, et certaines ne se retrouvent jamais. La bande
+        du bas les range toutes, sur une ligne qui défile, et un appui ramène
+        celle qu'on veut au centre du cadre.
+
+        Elle **ne pose pas** la pièce : l'aimantation reste au lâcher, et elle
+        appartient au serveur. Le tiroir déplace, comme un doigt le ferait.
+
+        L'affichage est purement CSS (`display: none` au-dessus de 600 px) : pas
+        de condition JS sur `window.innerWidth`, qui désynchroniserait React du
+        navigateur au premier redimensionnement.
+      */}
+      <div className="board-tray" data-testid="board-tray" aria-label="Pièces non posées">
+        {game.pieces
+          .filter((piece) => !piece.placed && piece.heldBy === null)
+          .slice(0, 24)
+          .map((piece) => (
+            <button
+              key={piece.id}
+              type="button"
+              className="board-tray-piece"
+              style={{
+                backgroundImage: source === '' ? undefined : `url(${source})`,
+                // Le sprite : l'image entière agrandie au nombre de cases, puis
+                // décalée en pourcentage sur la bonne. Une seule image en
+                // mémoire, la même que celle des pièces du plateau.
+                backgroundSize: `${String(game.grid.cols * 100)}% ${String(game.grid.rows * 100)}%`,
+                backgroundPosition: `${String(percentOf(piece.col, game.grid.cols))}% ${String(percentOf(piece.row, game.grid.rows))}%`,
+              }}
+              onClick={() => bring(piece)}
+              aria-label={`Amener la pièce ${String(piece.id + 1)} dans le cadre`}
+            />
+          ))}
+      </div>
+
       <div className="board-tools">
         <button
           type="button"
@@ -730,4 +788,14 @@ function movePath(path: string, piece: PieceView, cell: { w: number; h: number }
 
 function scalePath(path: string, factor: number): string {
   return path.replace(/-?\d*\.?\d+/g, (value) => (Number(value) * factor).toFixed(5));
+}
+
+/**
+ * La position d'une case dans un fond `background-position` en pourcentage.
+ *
+ * Le pourcentage y désigne l'alignement, pas un décalage : zéro cale à gauche,
+ * cent cale à droite. Une grille d'une seule colonne n'a donc rien à aligner.
+ */
+function percentOf(index: number, count: number): number {
+  return count <= 1 ? 0 : (index / (count - 1)) * 100;
 }
