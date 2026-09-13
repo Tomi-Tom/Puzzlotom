@@ -271,6 +271,54 @@ export class RoomManager {
     this.broadcast(room, []);
   }
 
+  /**
+   * Relance la même table sans la détruire.
+   *
+   * « Nouvelle table » était la seule sortie de la fin de partie, et elle
+   * détruisait la place : impossible de refaire la même image avec plus de
+   * pièces, impossible de relancer avec les mêmes joueurs — chacun devait
+   * revenir à l'accueil et se retrouver par un nouveau code.
+   *
+   * Ici, les joueurs restent, les scores repartent à zéro (c'est une nouvelle
+   * partie, pas une suite), et l'image reste sauf si on en redemande une. Avec
+   * l'image, la table repart directement en jeu ; sans elle, elle repasse au
+   * salon, où l'hôte en dépose une autre.
+   */
+  replay(socketId: string, options: { pieces?: unknown; keepImage: boolean }): void {
+    const found = this.locate(socketId);
+    if (!found) throw new RoomError('Vous n’êtes à aucune table');
+    const { room, player } = found;
+    if (player.id !== room.hostId) throw new RoomError('Seul l’hôte relance la table');
+    if (room.status !== 'finished') throw new RoomError('Le puzzle n’est pas terminé');
+
+    for (const entry of room.players) entry.placed = 0;
+    room.heldSince = {};
+
+    if (!options.keepImage) {
+      room.image = null;
+      room.imageName = null;
+      room.imageRatio = 1;
+      room.imageSeenBy = new Set();
+    }
+    if (options.pieces !== undefined) {
+      room.options = sanitizeOptions({ ...room.options, pieces: options.pieces });
+    }
+
+    if (options.keepImage && room.image !== null) {
+      const { state } = createGame(
+        { options: room.options, ratio: room.imageRatio, now: Date.now() },
+        createSeededRng(Date.now() >>> 0),
+      );
+      room.game = state;
+      room.status = 'playing';
+    } else {
+      room.game = null;
+      room.status = 'lobby';
+    }
+    room.touchedAt = Date.now();
+    this.broadcast(room, []);
+  }
+
   /** Une action de jeu, passée au moteur au nom de son auteur. */
   act(socketId: string, action: Action): void {
     const found = this.locate(socketId);

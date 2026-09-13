@@ -34,3 +34,63 @@ describe('roomView n’envoie l’image qu’une fois par connexion', () => {
     expect(mgr.roomView(room, 'socket-A').image).toBe(PIXEL);
   });
 });
+
+describe('replay garde la table et les joueurs', () => {
+  it('remet la table en jeu avec la même image et plus de pièces', () => {
+    const mgr = new RoomManager();
+    const { room } = mgr.createRoom('Hôte', { pieces: 12 }, 'socket-A');
+    mgr.setImage('socket-A', PIXEL, 'photo.png', 1);
+    mgr.start('socket-A');
+    // Termine artificiellement la partie pour atteindre l'état requis.
+    room.status = 'finished';
+
+    mgr.replay('socket-A', { pieces: 24, keepImage: true });
+
+    expect(room.status).toBe('playing');
+    expect(room.options.pieces).toBe(24);
+    expect(room.players).toHaveLength(1);
+    expect(room.image).toBe(PIXEL);
+  });
+
+  it('vide l’image et repasse au salon pour « nouvelle image »', () => {
+    const mgr = new RoomManager();
+    const { room } = mgr.createRoom('Hôte', { pieces: 12 }, 'socket-A');
+    mgr.setImage('socket-A', PIXEL, 'photo.png', 1);
+    mgr.start('socket-A');
+    room.status = 'finished';
+
+    mgr.replay('socket-A', { keepImage: false });
+
+    expect(room.status).toBe('lobby');
+    expect(room.image).toBeNull();
+    expect(room.players).toHaveLength(1);
+  });
+
+  it('remet les scores à zéro : c’est une nouvelle partie, pas une suite', () => {
+    const mgr = new RoomManager();
+    const { room } = mgr.createRoom('Hôte', { pieces: 12 }, 'socket-A');
+    mgr.setImage('socket-A', PIXEL, 'photo.png', 1);
+    mgr.start('socket-A');
+    room.status = 'finished';
+    const host = room.players[0];
+    if (host !== undefined) host.placed = 9;
+
+    mgr.replay('socket-A', { keepImage: true });
+
+    expect(room.players[0]?.placed).toBe(0);
+  });
+
+  it('refuse un rejeu qui ne vient pas de l’hôte, ou sur une partie en cours', () => {
+    const mgr = new RoomManager();
+    const { room } = mgr.createRoom('Hôte', { pieces: 12 }, 'socket-A');
+    mgr.setImage('socket-A', PIXEL, 'photo.png', 1);
+    mgr.start('socket-A');
+
+    // La partie n'est pas finie.
+    expect(() => mgr.replay('socket-A', { keepImage: true })).toThrow();
+
+    room.status = 'finished';
+    mgr.joinRoom(room.code, 'Invité', undefined, 'socket-B');
+    expect(() => mgr.replay('socket-B', { keepImage: true })).toThrow();
+  });
+});

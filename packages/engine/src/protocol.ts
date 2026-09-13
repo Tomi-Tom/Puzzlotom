@@ -16,7 +16,7 @@
  * fait autorité (R52).
  */
 
-import type { Action, GameEvent, PuzzleOptions } from './types.js';
+import type { Action, GameEvent, PieceCount, PuzzleOptions } from './types.js';
 import type { GameView } from './views.js';
 
 export const SOCKET_PATH_STANDALONE = '/socket.io';
@@ -132,6 +132,17 @@ export interface ClientToServerEvents {
     ack: (result: Ack<null>) => void,
   ) => void;
   'room:start': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+  /**
+   * Rejoue sur la même table : mêmes joueurs, nouvelle donne.
+   *
+   * Réservé à l'hôte, et seulement une fois le puzzle terminé. `newImage`
+   * renvoie la table au salon pour en déposer une autre ; sans lui, elle
+   * repart aussitôt sur la même image.
+   */
+  'room:replay': (
+    payload: { pieces?: PieceCount; newImage?: boolean },
+    ack: (result: Ack<null>) => void,
+  ) => void;
   'room:leave': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
   /** Une action de jeu : saisir, déplacer, lâcher, tourner, relâcher. */
   'game:act': (payload: { action: Action }, ack: (result: Ack<null>) => void) => void;

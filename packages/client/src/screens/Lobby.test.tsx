@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { RoomView } from '@puzzlotom/engine';
 
+import { useStore } from '../lib/store.js';
 import { Lobby } from './Lobby.js';
 
 const CARRE_1PX =
@@ -23,6 +24,22 @@ function room(overrides: Partial<RoomView> = {}): RoomView {
     ...overrides,
   };
 }
+
+describe('le salon sans image', () => {
+  it('laisse l’hôte en déposer une sur place, au lieu de le renvoyer à l’accueil', () => {
+    useStore.setState({ playerId: 'moi' });
+    render(<Lobby room={room({ image: null, imageName: null })} />);
+    expect(screen.getByLabelText(/choisir une image/i)).toBeInTheDocument();
+    expect(screen.queryByText(/revenez à l’accueil/i)).not.toBeInTheDocument();
+  });
+
+  it('dit simplement aux autres qu’ils attendent', () => {
+    useStore.setState({ playerId: 'autre' });
+    render(<Lobby room={room({ image: null, imageName: null })} />);
+    expect(screen.queryByLabelText(/choisir une image/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/n’a pas encore choisi/i)).toBeInTheDocument();
+  });
+});
 
 describe('le salon', () => {
   it('annonce le vrai compte de pièces sur une image carrée, pas un ratio figé à 1,5', () => {

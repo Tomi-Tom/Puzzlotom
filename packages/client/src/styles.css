@@ -904,6 +904,12 @@ body {
   font-family: var(--font-display);
 }
 
+/* Les deux rejeux, sous les trois lignes : ils passent en colonne à 320 px
+   plutôt que de se rogner. */
+.fin-rejeu {
+  justify-content: center;
+}
+
 /* Les lignes de détail reviennent à la police de texte : le titre d'affiche ne
    sert que le verdict et le chiffre. */
 .table > .arcade-fin .arcade-fin-lignes,

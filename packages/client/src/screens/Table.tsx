@@ -14,14 +14,15 @@ import type { GameView, RoomView } from '@puzzlotom/engine';
 import { BoutonSon, EcranFin, LienArcade } from '@tombp/arcade';
 
 import { Board } from '../components/Board.js';
-import { leaveTable } from '../lib/actions.js';
+import { leaveTable, replayTable } from '../lib/actions.js';
 import { loadImage } from '../lib/image.js';
 import { useStore } from '../lib/store.js';
-import { formatDuration, summarize } from '../lib/summary.js';
+import { formatDuration, nextPieceCount, summarize } from '../lib/summary.js';
 
 export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.Element {
   const image = useStore((state) => state.image);
   const setImage = useStore((state) => state.setImage);
+  const playerId = useStore((state) => state.playerId);
   const [peek, setPeek] = useState(false);
 
   // L'image arrive encodée dans la vue de table ; on la décode une fois, et
@@ -40,6 +41,7 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
   const percent = game.total === 0 ? 0 : Math.round((game.done / game.total) * 100);
   const summary = summarize(room, game);
   const solved = game.finishedAt !== null;
+  const isHost = room.players.find((player) => player.id === playerId)?.isHost === true;
 
   return (
     <div className="table">
@@ -119,10 +121,10 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
         celui que la tâche 1.6 a mesuré — la durée réelle et le classement — il
         change seulement de support.
 
-        `surRejouer` est absent exprès : le serveur ne sait pas encore relancer
-        une table sans la détruire, et le paquet fait alors disparaître le
-        bouton plutôt que de mentir. « Nouvelle table » reste une action du jeu,
-        après les trois, jusqu'à ce que la tâche 5.7 donne un vrai rejeu.
+        `surRejouer` est absent, et le paquet fait alors disparaître son bouton
+        REJOUER. C'est voulu : rejouer *à l'identique* n'a aucun sens pour un
+        puzzle — on connaît l'image. Les deux rejeux qui en ont un sont propres
+        au jeu et vivent dans le contenu libre, sous les trois lignes.
       */}
       {solved && (
         <EcranFin
@@ -138,7 +140,39 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
             ...summary.scores.map((score) => `${score.name} · ${String(score.placed)} pièces`),
           ]}
           actions={[{ libelle: 'NOUVELLE TABLE', surClic: () => void leaveTable() }]}
-        />
+        >
+          {/*
+            Deux raisons de revenir, et aucune ne détruit la table : les mêmes
+            joueurs restent assis. « Plus de pièces » reprend la photo qu'on
+            vient de finir au cran au-dessus ; « Nouvelle image » renvoie au
+            salon, où l'hôte en dépose une autre.
+
+            Seul l'hôte relance — le serveur le refuse aux autres. Plutôt que
+            de leur montrer deux boutons qui échoueront, on leur dit qui attend.
+          */}
+          {isHost ? (
+            <div className="row fin-rejeu">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() =>
+                  void replayTable({ pieces: nextPieceCount(room.options.pieces) })
+                }
+              >
+                Même image, plus de pièces
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => void replayTable({ newImage: true })}
+              >
+                Nouvelle image
+              </button>
+            </div>
+          ) : (
+            <p className="hint">L’hôte peut relancer la table sans que personne ne la quitte.</p>
+          )}
+        </EcranFin>
       )}
     </div>
   );

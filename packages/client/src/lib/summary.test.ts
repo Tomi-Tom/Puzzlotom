@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { GameView, RoomView } from '@puzzlotom/engine';
+import { PIECE_COUNTS, type GameView, type PuzzleOptions, type RoomView } from '@puzzlotom/engine';
 
-import { formatDuration, summarize } from './summary.js';
+import { formatDuration, nextPieceCount, summarize } from './summary.js';
 
 function room(players: RoomView['players']): RoomView {
   return {
@@ -56,5 +56,16 @@ describe('formatDuration', () => {
     expect(formatDuration(245_000)).toBe('4:05');
     expect(formatDuration(59_000)).toBe('0:59');
     expect(formatDuration(3_600_000)).toBe('60:00');
+  });
+});
+
+describe('nextPieceCount', () => {
+  it('monte d’un cran', () => {
+    expect(nextPieceCount(PIECE_COUNTS[0] as PuzzleOptions['pieces'])).toBe(PIECE_COUNTS[1]);
+  });
+
+  it('reste au dernier cran plutôt que de retomber au premier', () => {
+    const last = PIECE_COUNTS[PIECE_COUNTS.length - 1] as PuzzleOptions['pieces'];
+    expect(nextPieceCount(last)).toBe(last);
   });
 });

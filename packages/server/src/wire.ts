@@ -109,6 +109,15 @@ export function wireGame(io: MinimalIO): Wired {
       });
     });
 
+    socket.on('room:replay', (payload, ack) => {
+      guard(ack, () => {
+        // `newImage` absent vaut « on garde l'image » : c'est le cas le plus
+        // courant — refaire la même photo avec plus de pièces.
+        mgr.replay(socket.id, { pieces: payload?.pieces, keepImage: payload?.newImage !== true });
+        return null;
+      });
+    });
+
     socket.on('game:act', (payload, ack) => {
       guard(ack, () => {
         mgr.act(socket.id, payload.action);

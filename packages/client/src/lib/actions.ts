@@ -58,6 +58,15 @@ export const sendImage = (data: string, name: string, ratio: number) =>
 
 export const startGame = () => run(() => request<'room:start', null>('room:start', {}));
 
+/**
+ * Rejouer sans détruire la table.
+ *
+ * `newImage` renvoie au salon pour en déposer une autre ; sans lui, la table
+ * repart aussitôt sur la même image, avec le nombre de pièces demandé.
+ */
+export const replayTable = (options: { pieces?: PuzzleOptions['pieces']; newImage?: boolean }) =>
+  run(() => request<'room:replay', null>('room:replay', options));
+
 export async function leaveTable(): Promise<void> {
   const code = useStore.getState().room?.code;
   await run(() => request<'room:leave', null>('room:leave', {}));

@@ -1,4 +1,4 @@
-import type { GameView, RoomView } from '@puzzlotom/engine';
+import { PIECE_COUNTS, type GameView, type PuzzleOptions, type RoomView } from '@puzzlotom/engine';
 
 export interface PlayerScore {
   id: string;
@@ -28,4 +28,16 @@ export function formatDuration(ms: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${String(minutes)}:${String(seconds).padStart(2, '0')}`;
+}
+
+/**
+ * Le cran au-dessus, pour « même image, plus de pièces ».
+ *
+ * Au dernier cran, on reste au dernier cran : la fin de partie ne propose pas
+ * une revanche qui serait exactement la même que celle qu'on vient de finir,
+ * mais elle ne refuse pas non plus de rejouer.
+ */
+export function nextPieceCount(current: PuzzleOptions['pieces']): PuzzleOptions['pieces'] {
+  const index = PIECE_COUNTS.indexOf(current);
+  return PIECE_COUNTS[Math.min(index + 1, PIECE_COUNTS.length - 1)] ?? current;
 }

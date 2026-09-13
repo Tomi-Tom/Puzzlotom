@@ -78,6 +78,22 @@ describe('l’écran de fin', () => {
   });
 });
 
+describe('les deux raisons de revenir', () => {
+  it('offre à l’hôte de refaire la même image ou d’en changer, sans quitter la table', () => {
+    useStore.setState({ playerId: 'a' });
+    render(<Table room={room()} game={game()} />);
+    expect(screen.getByRole('button', { name: /plus de pièces/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /nouvelle image/i })).toBeInTheDocument();
+  });
+
+  it('ne les propose pas à qui ne peut pas relancer : seul l’hôte le peut', () => {
+    useStore.setState({ playerId: 'b' });
+    render(<Table room={room()} game={game()} />);
+    expect(screen.queryByRole('button', { name: /plus de pièces/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/hôte/i)).toBeInTheDocument();
+  });
+});
+
 describe('le cadre commun de la collection', () => {
   it('porte un lien vers la bonne cartouche de l’arcade', () => {
     render(<Table room={room()} game={game()} />);

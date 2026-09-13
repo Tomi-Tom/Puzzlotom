@@ -12,7 +12,8 @@ import { PIECE_COUNTS, gridFor, type RoomView } from '@puzzlotom/engine';
 
 import { LienArcade } from '@tombp/arcade';
 
-import { leaveTable, startGame, updateOptions } from '../lib/actions.js';
+import { leaveTable, sendImage, startGame, updateOptions } from '../lib/actions.js';
+import { prepareImage } from '../lib/image.js';
 import { invitationLink } from '../lib/router.js';
 import { useStore } from '../lib/store.js';
 
@@ -54,6 +55,17 @@ export function Lobby({ room }: { room: RoomView }): JSX.Element {
   const grid = gridFor(room.options.pieces, ratio);
   const realCount = grid.cols * grid.rows;
 
+  /** Le même chemin d'image que l'accueil, à un écran près. */
+  const take = async (file: File | undefined | null): Promise<void> => {
+    if (!file) return;
+    try {
+      const picture = await prepareImage(file);
+      await sendImage(picture.data, picture.name, picture.ratio);
+    } catch (error) {
+      pushNotice(error instanceof Error ? error.message : 'Image refusée', 'error');
+    }
+  };
+
   const copy = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(link);
@@ -85,11 +97,31 @@ export function Lobby({ room }: { room: RoomView }): JSX.Element {
         <section className="card">
           <h2 className="card-title">L’image</h2>
           {room.image === null ? (
-            <p className="hint">
-              {isHost
-                ? 'Aucune image pour l’instant — revenez à l’accueil pour en choisir une.'
-                : 'L’hôte n’a pas encore choisi d’image.'}
-            </p>
+            isHost ? (
+              /*
+                Le cul-de-sac du salon : « revenez à l'accueil pour en choisir
+                une », alors que la seule sortie détruisait la table et
+                dispersait les joueurs déjà arrivés. L'hôte dépose son image
+                ici, sur le même chemin que l'accueil — `prepareImage` la
+                réduit et la débarrasse de ses données de prise de vue, puis
+                `sendImage` l'envoie.
+              */
+              <label className="field">
+                <span className="field-label">Choisir une image</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="input"
+                  onChange={(event) => void take(event.target.files?.[0])}
+                />
+                <span className="hint">
+                  Elle est réduite sur votre appareil avant d’être envoyée, et ses données de
+                  prise de vue — dont le lieu — sont retirées au passage.
+                </span>
+              </label>
+            ) : (
+              <p className="hint">L’hôte n’a pas encore choisi d’image.</p>
+            )
           ) : (
             <>
               <img className="lobby-preview" src={room.image} alt="L’image du puzzle" />
