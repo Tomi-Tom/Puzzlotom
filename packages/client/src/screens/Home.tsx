@@ -15,7 +15,7 @@ import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 
 import { DEFAULT_OPTIONS, PIECE_COUNTS, gridFor, type PuzzleOptions } from '@puzzlotom/engine';
 
-import { LienArcade } from '@tombp/arcade';
+import { BoutonSon, LienArcade } from '@tombp/arcade';
 
 import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
@@ -87,9 +87,12 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
     <div className="page">
       <main className="sheet">
         <header className="home-head">
-          <div className="row">
+          <div className="row home-head-bar">
             <LienArcade id="TBP-008" />
             <Signature />
+            {/* Le son à droite, le retour à gauche : la règle de placement du
+                cadre commun, la même sur l'accueil et sur la table. */}
+            <BoutonSon />
           </div>
           <h1 className="title">Puzzlotom</h1>
           <p className="lede">

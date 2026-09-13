@@ -11,7 +11,7 @@ import { useEffect, useState, type JSX } from 'react';
 
 import type { GameView, RoomView } from '@puzzlotom/engine';
 
-import { LienArcade } from '@tombp/arcade';
+import { BoutonSon, LienArcade } from '@tombp/arcade';
 
 import { Board } from '../components/Board.js';
 import { leaveTable } from '../lib/actions.js';
@@ -91,6 +91,13 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
           <button type="button" className="btn btn--ghost btn--small" onClick={() => void leaveTable()}>
             Quitter
           </button>
+          {/*
+            En haut à droite, en bout de la rangée de droite : c'est la place
+            que le paquet réserve au son dans les onze jeux. Il est autonome —
+            il pose lui-même l'amorce audio sur le premier geste — et il n'y a
+            encore rien à couper : les bruitages arrivent à la tâche 5.16.
+          */}
+          <BoutonSon />
         </div>
       </header>
 

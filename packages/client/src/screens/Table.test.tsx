@@ -67,3 +67,12 @@ describe('le cadre commun de la collection', () => {
     }
   });
 });
+
+describe('le bouton de son commun', () => {
+  it('est posé sur la barre de la table', () => {
+    render(<Table room={room()} game={game()} />);
+    // Le libellé du bouton du paquet dit l'action, pas l'objet : « Couper le
+    // son » quand il joue, « Réactiver le son » quand il est coupé.
+    expect(screen.getByRole('button', { name: /son/i })).toBeInTheDocument();
+  });
+});

@@ -136,6 +136,13 @@ body {
   gap: 0.6rem;
 }
 
+/* Le retour et la signature à gauche, le son poussé au bord droit : c'est la
+   règle de placement du cadre commun, et elle tient sans casser l'ordre du
+   document — le son reste le dernier élément qu'on atteint au clavier. */
+.home-head-bar .arcade-son {
+  margin-left: auto;
+}
+
 .title {
   margin: 0;
   font-family: var(--font-display);
