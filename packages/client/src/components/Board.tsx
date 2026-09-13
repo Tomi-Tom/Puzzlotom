@@ -106,6 +106,27 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
 
   const [aid, setAid] = useState<Aid>({ ghost: false, grid: false, border: false });
 
+  /**
+   * Geste 1 — la découpe.
+   *
+   * Au lancement, l'image apparaît entière dans le cadre, puis s'efface pour
+   * laisser voir les pièces déjà dispersées. C'est le moment qui dit ce qui
+   * vient de se passer : cette photo-là a été découpée, et voilà les morceaux.
+   *
+   * Une seule fois, et seulement au tout début : au retour d'une reconnexion
+   * en cours de partie, rejouer la découpe ferait croire que tout est à
+   * refaire. La condition est donc l'état du jeu au premier rendu — rien de
+   * posé, rien de fait — et jamais un changement ultérieur.
+   */
+  const [showIntro, setShowIntro] = useState(
+    () => game.done === 0 && game.pieces.every((piece) => !piece.placed),
+  );
+  useEffect(() => {
+    if (!showIntro) return;
+    const timer = setTimeout(() => setShowIntro(false), 1200);
+    return () => clearTimeout(timer);
+  }, [showIntro]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -696,6 +717,16 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
           );
         })}
       </div>
+
+      {showIntro && source !== '' && (
+        <div
+          className="board-intro"
+          data-testid="board-intro"
+          style={{ width: frame.w, height: frame.h }}
+        >
+          <img src={source} alt="" aria-hidden="true" />
+        </div>
+      )}
 
       {/*
         Le tiroir de tri, sous 600 px.

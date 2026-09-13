@@ -1030,6 +1030,41 @@ body {
  * deux qui s'assemblent — parce que sans elles on doute d'avoir réussi, et
  * qu'on refait le geste pour rien.
  */
+/*
+ * Geste 1 — la découpe.
+ *
+ * L'image entière, posée dans le cadre, qui s'efface et se désature pour
+ * laisser voir les pièces. Elle ne dure que le temps de dire « c'est cette
+ * photo-là qu'on vient de découper » : 1,2 s, une fois par partie.
+ */
+.board-intro {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 200;
+  border-radius: 6px;
+  overflow: hidden;
+  animation: decoupeReveal 1.2s ease forwards;
+  pointer-events: none;
+}
+
+.board-intro img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes decoupeReveal {
+  0%,
+  55% {
+    opacity: 1;
+    filter: saturate(1);
+  }
+  100% {
+    opacity: 0;
+    filter: saturate(0.6);
+  }
+}
+
 @keyframes snap {
   0% {
     transform: scale(1.06);
@@ -1076,7 +1111,9 @@ body {
   .piece--snap .piece-face,
   .board-frame--hit,
   .board-ghost,
-  .board-grid {
+  .board-grid,
+  .board-intro,
+  .board-halo-cell {
     animation: none;
   }
 }

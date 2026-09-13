@@ -48,6 +48,21 @@ beforeEach(() => {
   useStore.getState().reset();
 });
 
+describe('geste 1 — la découpe', () => {
+  it('montre l’image entière avant de révéler les pièces, au tout premier montage', () => {
+    useStore.setState({ image: { src: 'data:image/png;base64,AAA' } as never });
+    render(<Board room={ROOM} game={game([makePiece()])} />);
+    expect(screen.getByTestId('board-intro')).toBeInTheDocument();
+  });
+
+  it('ne la rejoue pas au retour d’une reconnexion en cours de partie', () => {
+    useStore.setState({ image: { src: 'data:image/png;base64,AAA' } as never });
+    const started = { ...game([makePiece({ placed: true })]), done: 1 };
+    render(<Board room={ROOM} game={started} />);
+    expect(screen.queryByTestId('board-intro')).not.toBeInTheDocument();
+  });
+});
+
 describe('les aides du plateau', () => {
   it('nomme ses commandes : Calque, Trame, Bords d’abord', () => {
     render(<Board room={ROOM} game={game([makePiece()])} />);
