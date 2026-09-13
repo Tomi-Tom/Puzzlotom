@@ -1,3 +1,6 @@
+// @vitest-environment node
+// Ce test lit la source sur disque : sous jsdom, `import.meta.url` devient une
+// adresse http et `fileURLToPath` refuse. Il n'a pas besoin du DOM.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

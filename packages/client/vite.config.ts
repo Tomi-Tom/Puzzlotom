@@ -19,4 +19,8 @@ export default defineConfig({
     port: 5178,
     proxy: { '/socket.io': { target: 'http://localhost:3007', ws: true } },
   },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+  },
 });
