@@ -11,7 +11,7 @@ import { useEffect, useState, type JSX } from 'react';
 
 import type { GameView, RoomView } from '@puzzlotom/engine';
 
-import { BoutonSon, LienArcade } from '@tombp/arcade';
+import { BoutonSon, EcranFin, LienArcade } from '@tombp/arcade';
 
 import { Board } from '../components/Board.js';
 import { leaveTable } from '../lib/actions.js';
@@ -113,30 +113,32 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
         </div>
       )}
 
+      {/*
+        Le gabarit commun de la collection : verdict, chiffre, trois lignes,
+        puis REJOUER · ARCADE · PARTAGER dans cet ordre-là. Le contenu reste
+        celui que la tâche 1.6 a mesuré — la durée réelle et le classement — il
+        change seulement de support.
+
+        `surRejouer` est absent exprès : le serveur ne sait pas encore relancer
+        une table sans la détruire, et le paquet fait alors disparaître le
+        bouton plutôt que de mentir. « Nouvelle table » reste une action du jeu,
+        après les trois, jusqu'à ce que la tâche 5.7 donne un vrai rejeu.
+      */}
       {solved && (
-        <div className="done">
-          <p className="done-title">Puzzle terminé</p>
-          <p className="hint">
-            {game.total} pièces{room.players.length > 1 ? `, à ${String(room.players.length)} joueurs` : ', seul'}
-            {summary.durationMs !== null ? ` · ${formatDuration(summary.durationMs)}` : ''}
-          </p>
-          {summary.scores.length > 1 && (
-            <ul className="done-scores">
-              {summary.scores.map((score) => (
-                <li key={score.id}>
-                  <span className="dot" style={{ background: score.color }} aria-hidden="true" />
-                  {score.name} · {score.placed}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="row">
-            <LienArcade id="TBP-008" />
-            <button type="button" className="btn btn--primary" onClick={() => void leaveTable()}>
-              Nouvelle table
-            </button>
-          </div>
-        </div>
+        <EcranFin
+          id="TBP-008"
+          verdict="TERMINÉ"
+          chiffre={
+            summary.durationMs !== null
+              ? formatDuration(summary.durationMs)
+              : `${String(game.total)} pièces`
+          }
+          lignes={[
+            `${String(game.total)} pièces${room.players.length > 1 ? `, à ${String(room.players.length)} joueurs` : ', seul'}`,
+            ...summary.scores.map((score) => `${score.name} · ${String(score.placed)} pièces`),
+          ]}
+          actions={[{ libelle: 'NOUVELLE TABLE', surClic: () => void leaveTable() }]}
+        />
       )}
     </div>
   );

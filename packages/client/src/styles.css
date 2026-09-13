@@ -792,44 +792,30 @@ body {
   box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.9);
 }
 
-.done {
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 1.2rem 1.2rem calc(1.2rem + env(safe-area-inset-bottom));
-  background: linear-gradient(0deg, var(--bois-clair), transparent);
-  text-align: center;
-}
-
-.done-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.8rem;
-}
-
 /*
- * Le classement de fin : une ligne par joueur, sa couleur devant son nom.
- * Il n'apparaît qu'à plusieurs — seul, un classement d'une ligne ne dit rien.
+ * La fin de partie est le gabarit commun de la collection (`<EcranFin>`) : le
+ * jeu ne dessine plus ni verdict ni classement, il ne fait que le poser
+ * par-dessus la table. Le bandeau du bas a disparu avec `.done` — il tenait le
+ * verdict en 1,8 rem au ras du pouce, sur les pièces qu'on venait de finir.
+ *
+ * Le plateau reste derrière, à peine lisible : on veut voir le puzzle achevé
+ * sous le résultat, pas un écran noir qui efface ce qu'on vient de faire.
  */
-.done-scores {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.2rem 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--encre-mid);
+.table > .arcade-fin {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--bois) 88%, transparent);
+  font-family: var(--font-display);
 }
 
-.done-scores li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
+/* Les lignes de détail reviennent à la police de texte : le titre d'affiche ne
+   sert que le verdict et le chiffre. */
+.table > .arcade-fin .arcade-fin-lignes,
+.table > .arcade-fin .arcade-fin-actions,
+.table > .arcade-fin .arcade-fin-pied {
+  font-family: var(--font-sans);
 }
 
 /* --- Avis et déconnexion --------------------------------------------------- */

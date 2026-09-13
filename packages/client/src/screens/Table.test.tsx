@@ -40,18 +40,41 @@ beforeEach(() => {
   useStore.getState().reset();
 });
 
+/**
+ * Le gabarit commun ne porte pas de nom accessible sur sa `<section>` : son
+ * repère stable est la barre d'actions « Fin de partie », le seul point que le
+ * paquet impose au jeu. On remonte de là au panneau entier.
+ */
+function ecranFin() {
+  const actions = screen.getByRole('navigation', { name: /fin de partie/i });
+  return within(actions.closest('.arcade-fin') as HTMLElement);
+}
+
 describe('l’écran de fin', () => {
   it('affiche la durée réelle et le classement par joueur', () => {
     render(<Table room={room()} game={game()} />);
     // Les noms figurent aussi dans la barre du haut : on ne lit que le
     // panneau de fin, c'est lui que la tâche 1.6 a promis de remplir.
-    const panel = within(screen.getByText('Puzzle terminé').closest('.done') as HTMLElement);
-    expect(panel.getByText(/4:05/)).toBeInTheDocument();
+    const panel = ecranFin();
+    expect(panel.getByText('4:05')).toBeInTheDocument();
     expect(panel.getByText(/Bo · 7/)).toBeInTheDocument();
     expect(panel.getByText(/Ana · 5/)).toBeInTheDocument();
     // Le classement : celui qui a posé le plus de pièces vient en premier.
     const names = panel.getAllByRole('listitem').map((item) => item.textContent);
-    expect(names).toEqual(['Bo · 7', 'Ana · 5']);
+    expect(names).toEqual(['12 pièces, à 2 joueurs', 'Bo · 7 pièces', 'Ana · 5 pièces']);
+  });
+
+  it('rend le verdict, le chiffre et les lignes dans le gabarit commun', () => {
+    render(<Table room={room()} game={game()} />);
+    const panel = ecranFin();
+    expect(panel.getByRole('heading', { name: 'TERMINÉ' })).toBeInTheDocument();
+    // Les trois actions du cadre commun, dans leur ordre non négociable.
+    const actions = panel
+      .getByRole('navigation', { name: /fin de partie/i })
+      .textContent?.replace(/\s+/g, ' ')
+      .trim();
+    expect(actions).toContain('ARCADE');
+    expect(actions).toContain('PARTAGER');
   });
 });
 
