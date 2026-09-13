@@ -327,6 +327,20 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
   useEffect(() => {
     const unsubscribe = useStore.subscribe((state, previous) => {
       if (state.dragging === previous.dragging) return;
+      // Un fantôme qui disparaît remet sa pièce chez elle. Le magasin efface
+      // le fantôme au `sync` (store.ts), mais React ne réécrit une position
+      // que s'il la croit changée : une pièce relâchée exactement où elle
+      // était — bail expiré après une coupure, lâcher refusé — resterait
+      // peinte là où le fantôme l'avait laissée. On repeint donc le groupe
+      // entier à sa place, et le rendu qui suit affine s'il y a lieu.
+      for (const key of Object.keys(previous.dragging)) {
+        if (key in state.dragging) continue;
+        const piece = game.pieces[Number(key)];
+        if (piece === undefined) continue;
+        for (const entry of game.pieces) {
+          if (entry.group === piece.group) paint(entry, 0, 0);
+        }
+      }
       for (const [key, ghost] of Object.entries(state.dragging)) {
         const id = Number(key);
         const piece = game.pieces[id];
@@ -620,6 +634,7 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
                 else nodes.current.set(piece.id, node);
               }}
               className={`piece${piece.placed ? ' piece--placed' : ''}${held ? ' piece--held' : ''}`}
+              data-testid={`piece-${String(piece.id)}`}
               style={{
                 width: cell.w * BOX,
                 height: cell.h * BOX,

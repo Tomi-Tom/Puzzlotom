@@ -1,0 +1,100 @@
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { GameView, RoomView } from '@puzzlotom/engine';
+
+import { useStore } from '../lib/store.js';
+import { Board } from './Board.js';
+
+function makePiece(overrides: Partial<GameView['pieces'][number]> = {}): GameView['pieces'][number] {
+  return {
+    id: 0,
+    col: 0,
+    row: 0,
+    edges: { top: 0, right: 0, bottom: 0, left: 0 },
+    at: { x: 0, y: 0 },
+    group: 0,
+    placed: false,
+    turn: 0,
+    heldBy: null,
+    ...overrides,
+  };
+}
+
+function game(pieces: GameView['pieces']): GameView {
+  return {
+    options: { pieces: 12, rotation: false, preview: true },
+    grid: { cols: 4, rows: 3, cellW: 0.25, cellH: 1 / 3 },
+    pieces,
+    done: 0,
+    total: 12,
+    startedAt: 0,
+    finishedAt: null,
+  };
+}
+
+const ROOM: RoomView = {
+  code: 'ABCD',
+  status: 'playing',
+  options: { pieces: 12, rotation: false, preview: true },
+  hostId: 'moi',
+  players: [],
+  image: null,
+  imageName: null,
+  reconnectGraceMs: 60_000,
+};
+
+beforeEach(() => {
+  useStore.getState().reset();
+});
+
+describe('le fantôme de glissement (régression P0)', () => {
+  it('ne reste pas peint dans le DOM une fois la pièce posée', () => {
+    const { rerender } = render(<Board room={ROOM} game={game([makePiece({ heldBy: 'autre' })])} />);
+    const node = screen.getByTestId('piece-0');
+    const homeTransform = node.style.transform;
+
+    // Un fantôme arrive : l'abonnement de Board le peint directement dans
+    // le DOM, hors de React (voir « Ce qu'il ne faut PAS casser »).
+    useStore.getState().ghost(0, 0.9, 0.9, 'autre');
+    expect(node.style.transform).not.toBe(homeTransform);
+
+    // Le serveur confirme que la pièce est posée, à la position que React
+    // connaît déjà : `applySync` (tâche 1.1) efface le fantôme, et Board
+    // repeint la pièce chez elle — React, lui, ne réécrirait rien, puisque
+    // de son point de vue la position n'a pas changé. Sans ce repeint, le
+    // nœud garderait la position peinte ci-dessus pour toujours — c'était
+    // exactement le P0 mesuré (« Puzzle terminé, 12/12 », cadre vide,
+    // écart jusqu'à 646 px).
+    const placed = makePiece({ placed: true, heldBy: null });
+    useStore.getState().applySync(ROOM, game([placed]));
+    rerender(<Board room={ROOM} game={game([placed])} />);
+
+    expect(node.style.transform).toBe(homeTransform);
+  });
+
+  it('n’est pas repeint par le fantôme suivant une fois la pièce relâchée', () => {
+    // Le scénario exact de l'audit : une pièce posée par l'autre, puis un
+    // nouveau glissement ailleurs. Avant la tâche 1.1, le fantôme de la
+    // première pièce restait dans `dragging`, et chaque nouveau fantôme la
+    // repeignait à l'ancienne position — que React ne corrigeait plus.
+    // Chaque pièce dans son propre groupe, comme au départ d'une vraie partie.
+    const held = [makePiece({ id: 0, heldBy: 'autre' }), makePiece({ id: 1, col: 1, group: 1, at: { x: 0.25, y: 0 } })];
+    const { rerender } = render(<Board room={ROOM} game={game(held)} />);
+    useStore.getState().ghost(0, 0.9, 0.9, 'autre');
+
+    const settled = [
+      makePiece({ id: 0, placed: true, at: { x: 0.1, y: 0.1 } }),
+      makePiece({ id: 1, col: 1, group: 1, at: { x: 0.25, y: 0 }, heldBy: 'autre' }),
+    ];
+    useStore.getState().applySync(ROOM, game(settled));
+    rerender(<Board room={ROOM} game={game(settled)} />);
+    const node = screen.getByTestId('piece-0');
+    const homeTransform = node.style.transform;
+
+    useStore.getState().ghost(1, 0.8, 0.8, 'autre');
+
+    expect(screen.getByTestId('piece-1').style.transform).not.toBe(homeTransform);
+    expect(node.style.transform).toBe(homeTransform);
+  });
+});
