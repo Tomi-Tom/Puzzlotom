@@ -37,11 +37,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 
-import { BOARD_MARGIN, type GameView, type PieceView, type RoomView } from '@puzzlotom/engine';
+import type { GameView, PieceView, RoomView } from '@puzzlotom/engine';
 
 import { act, drag } from '../lib/actions.js';
 import { BOX, OVER, piecePath } from '../lib/shape.js';
 import { colorOf, useStore } from '../lib/store.js';
+import { computeFitView } from '../lib/viewport.js';
 
 /** Taille du cadre à l'écran, en pixels, avant zoom. */
 const FRAME_PX = 620;
@@ -521,22 +522,19 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
     const surface = surfaceRef.current;
     if (surface === null) return;
     const box = surface.getBoundingClientRect();
-    const whole = 1 + 2 * BOARD_MARGIN;
-    const frames = box.width < 600 ? Math.min(whole, 1.7) : whole;
-    const zoom = Math.max(
+    // Primitives dans les dépendances, pas `game.grid` : le serveur rend un
+    // objet `grid` neuf à chaque `sync`, et le mettre en dépendance
+    // relancerait `fit()` — donc réinitialiserait le zoom du joueur — à
+    // chaque pièce posée par n'importe qui.
+    viewRef.current = computeFitView(
+      { width: box.width, height: box.height },
+      { width: frameRef.current.w, height: frameRef.current.h },
+      { cellW: game.grid.cellW, cellH: game.grid.cellH },
       ZOOM_MIN,
-      Math.min(box.width / (frameRef.current.w * frames), box.height / (frameRef.current.h * frames)),
     );
-    // Le milieu du cadre vient au milieu de l'écran : le monde est posé à son
-    // coin supérieur gauche, il faut donc reculer d'un demi-cadre.
-    viewRef.current = {
-      zoom,
-      x: -0.5 * frameRef.current.w * zoom,
-      y: -0.5 * frameRef.current.h * zoom,
-    };
     applyView();
     commitView();
-  }, [applyView, commitView]);
+  }, [applyView, commitView, game.grid.cellW, game.grid.cellH]);
 
   frameRef.current = frame;
 
