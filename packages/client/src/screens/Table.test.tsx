@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { GameView, RoomView } from '@puzzlotom/engine';
@@ -75,6 +75,34 @@ describe('l’écran de fin', () => {
       .trim();
     expect(actions).toContain('ARCADE');
     expect(actions).toContain('PARTAGER');
+  });
+});
+
+describe('geste 7 — le couvercle', () => {
+  const enCours = { ...game(), finishedAt: null };
+  const avecImage = room({ image: 'data:image/png;base64,AAA', status: 'playing' });
+
+  it('s’ouvre en grand au premier appui, plutôt que de couvrir tout l’écran', () => {
+    render(<Table room={avecImage} game={enCours} />);
+    fireEvent.click(screen.getByRole('button', { name: /voir/i }));
+    expect(screen.getByTestId('board-lid').className).toContain('board-lid--open');
+  });
+
+  it('reste entrouvert au second appui : une référence permanente', () => {
+    render(<Table room={avecImage} game={enCours} />);
+    const bouton = screen.getByRole('button', { name: /voir/i });
+    fireEvent.click(bouton);
+    fireEvent.click(bouton);
+    expect(screen.getByTestId('board-lid').className).toContain('board-lid--ajar');
+  });
+
+  it('se referme au troisième', () => {
+    render(<Table room={avecImage} game={enCours} />);
+    const bouton = screen.getByRole('button', { name: /voir/i });
+    fireEvent.click(bouton);
+    fireEvent.click(bouton);
+    fireEvent.click(bouton);
+    expect(screen.getByTestId('board-lid').className).toContain('board-lid--closed');
   });
 });
 

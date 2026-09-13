@@ -23,7 +23,19 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
   const image = useStore((state) => state.image);
   const setImage = useStore((state) => state.setImage);
   const playerId = useStore((state) => state.playerId);
-  const [peek, setPeek] = useState(false);
+  /**
+   * Geste 7 — le couvercle.
+   *
+   * L'aperçu était une surimpression plein écran : on la regardait, on la
+   * fermait, on avait déjà oublié. Le couvercle de la boîte glisse depuis le
+   * bas et sait rester **entrouvert** — une bande de l'image en bas de
+   * l'écran, consultable d'un coup d'œil pendant qu'on joue, sans rien fermer.
+   *
+   * Un appui l'ouvre en grand, le suivant le laisse entrouvert, le troisième
+   * le referme. À la souris, le survol l'ouvre et le retrait le referme, comme
+   * l'ancien aperçu — au doigt, où le survol *colle*, seul l'appui compte.
+   */
+  const [lid, setLid] = useState<'closed' | 'open' | 'ajar'>('closed');
 
   // L'image arrive encodée dans la vue de table ; on la décode une fois, et
   // toutes les pièces s'y réfèrent ensuite.
@@ -80,12 +92,16 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
                * et le tap redevient une bascule franche.
                */
               onPointerEnter={(event) => {
-                if (event.pointerType === 'mouse') setPeek(true);
+                if (event.pointerType === 'mouse') setLid('open');
               }}
               onPointerLeave={(event) => {
-                if (event.pointerType === 'mouse') setPeek(false);
+                if (event.pointerType === 'mouse') setLid('closed');
               }}
-              onClick={() => setPeek((current) => !current)}
+              onClick={() =>
+                setLid((current) =>
+                  current === 'closed' ? 'open' : current === 'open' ? 'ajar' : 'closed',
+                )
+              }
             >
               <span className="au-large">Voir l’</span>image
             </button>
@@ -109,8 +125,12 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
         <Board room={room} game={game} />
       )}
 
-      {peek && room.image !== null && (
-        <div className="peek" onClick={() => setPeek(false)}>
+      {room.image !== null && (
+        <div
+          data-testid="board-lid"
+          className={`board-lid board-lid--${lid}`}
+          onClick={() => setLid((current) => (current === 'open' ? 'ajar' : 'open'))}
+        >
           <img src={room.image} alt="L’image complète" />
         </div>
       )}
