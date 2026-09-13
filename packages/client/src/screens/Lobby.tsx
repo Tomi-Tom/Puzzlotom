@@ -6,7 +6,7 @@
  * quatre — ici, les autres sont un bonus, pas une condition.
  */
 
-import { type JSX } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 
 import { PIECE_COUNTS, gridFor, type RoomView } from '@puzzlotom/engine';
 
@@ -22,8 +22,37 @@ export function Lobby({ room }: { room: RoomView }): JSX.Element {
   const isHost = room.players.find((player) => player.id === playerId)?.isHost === true;
   const link = invitationLink(room.code, location.origin);
 
-  const ratio = 1.5;
+  /*
+   * Le vrai ratio, décodé depuis l'image reçue.
+   *
+   * Le salon annonçait « 8 × 6 sur une image ordinaire » quel que soit le
+   * format : un ratio figé à 1,5, et un compte qui n'était celui de personne.
+   * Une image carrée donne 7 × 7, soit 49 pièces — un de plus que les 48
+   * demandées. C'est ce chiffre-là qui décide de la durée de la partie.
+   *
+   * Le carré est la valeur de départ : tant que l'image n'est pas décodée,
+   * mieux vaut le cas neutre que le format le plus courant.
+   *
+   * Le décodage est un second passage sur une image déjà en mémoire du
+   * navigateur (le `<img>` du salon la montre juste à côté) : aucun transfert
+   * réseau de plus.
+   */
+  const [ratio, setRatio] = useState(1);
+  useEffect(() => {
+    if (room.image === null) return;
+    let alive = true;
+    const probe = new Image();
+    probe.onload = () => {
+      if (alive) setRatio(probe.naturalWidth / probe.naturalHeight);
+    };
+    probe.src = room.image;
+    return () => {
+      alive = false;
+    };
+  }, [room.image]);
+
   const grid = gridFor(room.options.pieces, ratio);
+  const realCount = grid.cols * grid.rows;
 
   const copy = async (): Promise<void> => {
     try {
@@ -85,7 +114,16 @@ export function Lobby({ room }: { room: RoomView }): JSX.Element {
             ))}
           </div>
           <p className="hint">
-            Soit {grid.cols} × {grid.rows} sur une image ordinaire. {isHost ? '' : 'Fixé par l’hôte.'}
+            {room.image === null ? (
+              <>Soit {grid.cols} × {grid.rows} sur une image carrée. </>
+            ) : (
+              <>
+                Sur votre image : {grid.cols} × {grid.rows}, soit{' '}
+                <strong>{realCount} pièces</strong>. Le compte s’ajuste au format pour que les
+                pièces restent carrées.{' '}
+              </>
+            )}
+            {isHost ? '' : 'Fixé par l’hôte.'}
           </p>
         </section>
 
