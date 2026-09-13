@@ -11,6 +11,7 @@ import { useEffect, type JSX } from 'react';
 
 import type { DragPayload, SyncPayload } from '@puzzlotom/engine';
 
+import { entree, sortie } from './audio/bruitages.js';
 import { joinTable } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { useRoute } from './lib/router.js';
@@ -31,7 +32,27 @@ export default function App(): JSX.Element {
     const store = useStore.getState();
 
     const onSync = (payload: SyncPayload): void => {
+      /*
+       * La première vraie lecture des évènements du serveur.
+       *
+       * Le client les jetait depuis le premier jour : il ne regardait que
+       * l'état complet, si bien qu'une pièce posée par un autre joueur
+       * apparaissait sans rien annoncer. Le `placed` d'un autre que soi sonne
+       * plus discrètement que le sien — on doit l'entendre sans le confondre
+       * avec le retour de son propre geste.
+       */
+      // `store` a été lu une fois au montage : l'identité du joueur, elle,
+      // arrive après. On la relit à chaque message.
+      const etat = useStore.getState();
+      const autrui = payload.events.some(
+        (event) => event.type === 'placed' && event.by !== etat.playerId,
+      );
+
+      // Un joueur de moins qu'au message précédent : quelqu'un s'est levé.
+      const avant = etat.room?.players.length ?? 0;
       store.applySync(payload.room, payload.game);
+      if (autrui) entree();
+      else if (avant > payload.room.players.length) sortie();
     };
     const onDrag = (payload: DragPayload): void => {
       store.ghost(payload.piece, payload.x, payload.y, payload.by);

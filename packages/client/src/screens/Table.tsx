@@ -150,6 +150,10 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
         <EcranFin
           id="TBP-008"
           verdict="TERMINÉ"
+          // Le son de fin appartient au cadre commun : `<EcranFin>` le joue
+          // lui-même. « TERMINÉ » se déduirait en neutre, alors qu'un puzzle
+          // fini est une victoire — on le lui dit.
+          couleur="gagne"
           chiffre={
             summary.durationMs !== null
               ? formatDuration(summary.durationMs)

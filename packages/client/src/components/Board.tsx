@@ -39,6 +39,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'rea
 
 import { isBorder, type GameView, type PieceView, type RoomView } from '@puzzlotom/engine';
 
+import { decoupe, toc } from '../audio/bruitages.js';
 import { act, drag } from '../lib/actions.js';
 import { BOX, OVER, piecePath } from '../lib/shape.js';
 import { colorOf, useStore } from '../lib/store.js';
@@ -132,6 +133,7 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
   );
   useEffect(() => {
     if (!showIntro) return;
+    decoupe();
     const timer = setTimeout(() => setShowIntro(false), 1200);
     return () => clearTimeout(timer);
   }, [showIntro]);
@@ -356,6 +358,10 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
       void frameNode.offsetWidth;
       frameNode.classList.add('board-frame--hit');
     }
+
+    // Un seul toc, même si trois pièces s'aimantent d'un coup : trois tocs
+    // simultanés ne font pas trois fois le son, ils font une saturation.
+    toc();
   }, [game.pieces]);
 
   /* --- Les glissements des autres ---------------------------------------- */
