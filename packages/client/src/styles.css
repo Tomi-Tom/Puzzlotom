@@ -489,12 +489,16 @@ body {
   text-shadow: 0 0 16px rgb(242 217 168 / 0.45), 0 0 3px rgb(242 217 168 / 0.3);
 }
 
+/* Le code de table est une suite de caractères qu'on recopie à voix haute :
+   le mono le fait lire lettre par lettre, et ses chiffres tabulaires
+   empêchent la ligne de bouger quand un caractère en remplace un autre. */
 .code {
   border: 0;
   background: none;
   color: var(--encre);
-  font-family: var(--font-display);
-  font-size: 2.2rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 2rem;
   font-weight: 600;
   letter-spacing: 0.2em;
   cursor: pointer;
@@ -599,6 +603,7 @@ body {
 
 .progress-text {
   position: relative;
+  font-family: var(--font-mono);
   font-size: 0.74rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

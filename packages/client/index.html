@@ -3,12 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#1b1712" />
+    <meta name="theme-color" content="#14100c" />
     <meta
       name="description"
       content="Puzzlotom : votre image découpée en puzzle, à faire seul ou à plusieurs sur la même table."
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!--
+      Les trois polices, en latin seul. Les paquets `@fontsource-variable`
+      livraient 359 Kio en onze fichiers woff2, dont 97 Kio de cyrillique, de
+      grec et de vietnamien pour un jeu entièrement en français. Google Fonts
+      ne sert que le sous-ensemble demandé par le navigateur.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..900&family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
     <title>Puzzlotom — le puzzle, avec vos images</title>
   </head>
   <body>
