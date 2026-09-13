@@ -8,3 +8,4 @@ export * from './protocol.js';
 export * from './transport.js';
 export * from './channel.js';
 export { createSeededRng } from './rng.js';
+export * from './simulate.js';
