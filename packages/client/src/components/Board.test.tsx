@@ -48,6 +48,18 @@ beforeEach(() => {
   useStore.getState().reset();
 });
 
+describe('geste 3 — la tranche', () => {
+  it('porte une tranche de carton tant qu’elle n’est pas posée', () => {
+    render(<Board room={ROOM} game={game([makePiece({ placed: false })])} />);
+    expect(screen.getByTestId('piece-0').className).toContain('piece--edge');
+  });
+
+  it('la perd une fois posée : on lit l’avancement sans compter', () => {
+    render(<Board room={ROOM} game={game([makePiece({ placed: true })])} />);
+    expect(screen.getByTestId('piece-0').className).not.toContain('piece--edge');
+  });
+});
+
 describe('geste 1 — la découpe', () => {
   it('montre l’image entière avant de révéler les pièces, au tout premier montage', () => {
     useStore.setState({ image: { src: 'data:image/png;base64,AAA' } as never });

@@ -853,6 +853,21 @@ body {
   }
 }
 
+/*
+ * Geste 3 — la tranche.
+ *
+ * Une pièce de puzzle a une épaisseur, et son carton se voit sur la tranche.
+ * Deux pixels de crème en bas à droite suffisent à la décoller du feutre — et
+ * elle disparaît dès que la pièce est posée, si bien qu'on lit l'avancement
+ * d'un coup d'œil : ce qui a encore une tranche n'est pas à sa place.
+ *
+ * `drop-shadow` et non `box-shadow` : le filtre suit la découpe en languettes,
+ * l'ombre de boîte dessinerait un rectangle.
+ */
+.piece--edge .piece-face {
+  filter: drop-shadow(2px 2px 0 var(--carton));
+}
+
 /* « Bords d'abord » : un liseré de laiton sur ce qui touche le cadre. C'est la
    seule aide qui ne montre pas l'image — elle dit par où commencer. */
 .piece--border-hint {

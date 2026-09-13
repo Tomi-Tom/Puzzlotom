@@ -679,7 +679,7 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
                 if (node === null) nodes.current.delete(piece.id);
                 else nodes.current.set(piece.id, node);
               }}
-              className={`piece${piece.placed ? ' piece--placed' : ''}${held ? ' piece--held' : ''}${
+              className={`piece${piece.placed ? ' piece--placed' : ' piece--edge'}${held ? ' piece--held' : ''}${
                 aid.border && !piece.placed && isBorder(game.grid, piece.col, piece.row)
                   ? ' piece--border-hint'
                   : ''
