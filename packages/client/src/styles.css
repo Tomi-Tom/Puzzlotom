@@ -1020,8 +1020,15 @@ body {
    * flèche — mais aucun bouton ne disparaît ni ne se laisse rogner. Une sortie
    * qu'on ne peut plus atteindre est pire qu'une barre encombrée.
    */
-  .table-bar .au-large {
+  .table-bar .au-large,
+  .table-bar .arcade-lien-mot {
     display: none;
+  }
+
+  /* Le lien commun garde ses 44 px et son losange ; le mot, lui, n'a pas la
+     place — son nom reste porté par le `title` du lien. */
+  .table-bar .arcade-lien {
+    padding: 0 0.8rem;
   }
 
   .table-bar .btn--small {

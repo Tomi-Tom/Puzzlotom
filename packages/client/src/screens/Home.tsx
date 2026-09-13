@@ -15,7 +15,8 @@ import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 
 import { DEFAULT_OPTIONS, PIECE_COUNTS, gridFor, type PuzzleOptions } from '@puzzlotom/engine';
 
-import { BackToHub } from '../components/BackToHub.js';
+import { LienArcade } from '@tombp/arcade';
+
 import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
@@ -87,7 +88,7 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
       <main className="sheet">
         <header className="home-head">
           <div className="row">
-            <BackToHub />
+            <LienArcade id="TBP-008" />
             <Signature />
           </div>
           <h1 className="title">Puzzlotom</h1>

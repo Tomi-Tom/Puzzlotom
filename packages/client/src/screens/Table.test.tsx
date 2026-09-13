@@ -54,3 +54,16 @@ describe('l’écran de fin', () => {
     expect(names).toEqual(['Bo · 7', 'Ana · 5']);
   });
 });
+
+describe('le cadre commun de la collection', () => {
+  it('porte un lien vers la bonne cartouche de l’arcade', () => {
+    render(<Table room={room()} game={game()} />);
+    // Tous les liens vers l'arcade — la barre et l'écran de fin — rouvrent
+    // le rack sur la cartouche du jeu, pas sur la première venue.
+    const links = screen.getAllByRole('link', { name: /arcade/i });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', expect.stringContaining('TBP-008'));
+    }
+  });
+});

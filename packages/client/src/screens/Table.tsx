@@ -11,8 +11,9 @@ import { useEffect, useState, type JSX } from 'react';
 
 import type { GameView, RoomView } from '@puzzlotom/engine';
 
+import { LienArcade } from '@tombp/arcade';
+
 import { Board } from '../components/Board.js';
-import { BackToHub } from '../components/BackToHub.js';
 import { leaveTable } from '../lib/actions.js';
 import { loadImage } from '../lib/image.js';
 import { useStore } from '../lib/store.js';
@@ -44,6 +45,9 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
     <div className="table">
       <header className="table-bar">
         <div className="row">
+          {/* En haut à gauche, comme dans toute la collection : c'est la
+              règle de placement du cadre commun. */}
+          <LienArcade id="TBP-008" />
           <span className="code code--small">{room.code}</span>
           <span className="progress">
             <span className="progress-fill" style={{ width: `${String(percent)}%` }} />
@@ -84,7 +88,6 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
               <span className="au-large">Voir l’</span>image
             </button>
           )}
-          <BackToHub />
           <button type="button" className="btn btn--ghost btn--small" onClick={() => void leaveTable()}>
             Quitter
           </button>
@@ -121,9 +124,7 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
             </ul>
           )}
           <div className="row">
-            <a href="https://arcade.tombp.fr" className="btn btn--ghost">
-              Retour à l’arcade
-            </a>
+            <LienArcade id="TBP-008" />
             <button type="button" className="btn btn--primary" onClick={() => void leaveTable()}>
               Nouvelle table
             </button>

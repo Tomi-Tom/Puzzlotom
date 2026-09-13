@@ -10,7 +10,8 @@ import { type JSX } from 'react';
 
 import { PIECE_COUNTS, gridFor, type RoomView } from '@puzzlotom/engine';
 
-import { BackToHub } from '../components/BackToHub.js';
+import { LienArcade } from '@tombp/arcade';
+
 import { leaveTable, startGame, updateOptions } from '../lib/actions.js';
 import { invitationLink } from '../lib/router.js';
 import { useStore } from '../lib/store.js';
@@ -45,7 +46,7 @@ export function Lobby({ room }: { room: RoomView }): JSX.Element {
             <p className="hint">Touchez le code pour copier le lien d’invitation</p>
           </div>
           <div className="row">
-            <BackToHub />
+            <LienArcade id="TBP-008" />
             <button type="button" className="btn btn--ghost btn--small" onClick={() => void leaveTable()}>
               Quitter
             </button>
