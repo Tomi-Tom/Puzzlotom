@@ -1,50 +1,54 @@
 /**
  * Puzzlotom, direction artistique.
  *
- * Un puzzle se fait sur une table, le soir, avec une lampe. C'est de là que
- * vient tout : bois sombre, halo chaud au centre, et le cadre du puzzle marqué
- * comme un sous-main clair posé dessus.
+ * « La boîte ouverte, un dimanche de novembre » (audit, section D) : on ne
+ * joue pas sur un fond, on joue sur un tapis de feutre posé sur une table de
+ * noyer, la boîte en carton ouverte à côté — son couvercle montre l'image.
+ * Les pièces ont une épaisseur de carton et une tranche claire qui accroche
+ * la lampe.
  *
- * Le jeu rejoint une collection qui compte déjà un tapis vert, un plateau de
- * télévision bleu, un carnet de papier crème et une arcade néon. Le bois chaud
- * n'y était pas, et il est ce qui rend Puzzlotom reconnaissable en vignette.
+ * Le jeu rejoint une collection qui compte déjà un tapis vert (Yamstom), un
+ * plateau bleu (Motustom), un carnet crème (Bataillotom) et une arcade néon
+ * (Rythmotom). Le noyer et le carton n'y étaient pas.
  *
- * Une règle tient toute la feuille : **rien ne bouge sauf les pièces**. Le fond
- * est immobile, les boutons sont discrets, aucune animation d'ambiance. Dans un
- * jeu où l'on cherche une forme parmi cinq cents, tout mouvement parasite est du
- * bruit qui fatigue.
+ * Une règle tient toute la feuille : **rien ne bouge sauf les pièces**. Le
+ * fond est immobile, les boutons sont discrets, aucune animation d'ambiance.
  */
 
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/fraunces';
 
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
 :root {
   color-scheme: dark;
 
-  /* Le bois, du plateau à l'ombre sous la table. */
-  --bois: #1b1712;
-  --bois-clair: #2a231b;
-  --bois-bord: #3b3126;
+  /* L'identité « la boîte ouverte, un dimanche de novembre ». */
+  --nuit: #14100c;
+  --feutre: #2e4a3a;
+  --noyer: #8a5a34;
+  --carton: #e8dcc8;
+  --laiton: #e0a33c;
 
-  /* La lampe. */
-  --halo: #f2d9a8;
+  /*
+   * Les noms historiques restent : ils sont utilisés dans toute la feuille, et
+   * les repointer suffit à changer le jeu de matière. Seuls les futurs styles
+   * doivent préférer les noms ci-dessus.
+   */
+  --bois: var(--nuit);
+  --bois-clair: #2a1f13; /* noyer assombri, pour les panneaux relevés */
+  --bois-bord: #3d2c19; /* noyer assombri, pour les bords de panneaux */
+  --halo: var(--laiton);
 
-  /* Les deux couleurs du jeu : le carton d'une pièce, le vert d'un feutre. */
-  --carton: #d98d3a;
-  --feutre: #6ba368;
+  --encre: var(--carton);
+  --encre-mid: #b6a98f;
+  --encre-lo: #86795e;
 
-  --encre: #f4ece1;
-  --encre-mid: #c3b6a5;
-  --encre-lo: #8d8173;
-
-  --trait: rgb(244 236 225 / 0.14);
-  --trait-fort: rgb(244 236 225 / 0.3);
+  --trait: rgb(232 220 200 / 0.14);
+  --trait-fort: rgb(232 220 200 / 0.3);
 
   /*
    * Le cadre commun (`@tombp/arcade`) n'écrit aucune couleur en dur : il lit
@@ -54,8 +58,8 @@
   --arcade-encre: var(--encre);
   --arcade-fond: color-mix(in srgb, var(--bois-clair) 80%, transparent);
   --arcade-trait: var(--trait-fort);
-  --arcade-accent: var(--carton);
-  --arcade-fond-sur-accent: var(--bois);
+  --arcade-accent: var(--laiton);
+  --arcade-fond-sur-accent: var(--nuit);
 }
 
 html,
@@ -211,7 +215,7 @@ body {
 
 .input:focus {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--carton);
+  box-shadow: inset 0 0 0 2px var(--laiton);
 }
 
 .input--code {
@@ -250,7 +254,7 @@ body {
 }
 
 .tab--on {
-  background: var(--carton);
+  background: var(--laiton);
   color: #1b1712;
 }
 
@@ -283,7 +287,7 @@ body {
  */
 @media (hover: hover) {
   .drop:hover {
-    box-shadow: inset 0 0 0 2px var(--carton);
+    box-shadow: inset 0 0 0 2px var(--laiton);
   }
 }
 
@@ -345,7 +349,7 @@ body {
 }
 
 .chip--on {
-  background: var(--carton);
+  background: var(--laiton);
   color: #1b1712;
   box-shadow: none;
 }
@@ -364,7 +368,7 @@ body {
 
 .toggle input {
   margin-top: 0.2rem;
-  accent-color: var(--carton);
+  accent-color: var(--laiton);
 }
 
 .toggle span {
@@ -412,7 +416,7 @@ body {
 }
 
 .btn--primary {
-  background: var(--carton);
+  background: var(--laiton);
   color: #1b1712;
 }
 
@@ -480,7 +484,7 @@ body {
 
 .signature__link:hover,
 .signature__link:focus-visible {
-  color: var(--halo);
+  color: var(--laiton);
   text-decoration-color: rgb(242 217 168 / 0.5);
   text-shadow: 0 0 16px rgb(242 217 168 / 0.45), 0 0 3px rgb(242 217 168 / 0.3);
 }
@@ -550,7 +554,7 @@ body {
 }
 
 .badge--away {
-  color: var(--carton);
+  color: var(--laiton);
 }
 
 /* --- La table de jeu ------------------------------------------------------ */
@@ -589,7 +593,7 @@ body {
 .progress-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: color-mix(in srgb, var(--feutre) 55%, transparent);
+  background: color-mix(in srgb, var(--laiton) 55%, transparent);
   transition: width 400ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
@@ -826,7 +830,7 @@ body {
   z-index: 90;
   margin: 0;
   padding: calc(0.35rem + env(safe-area-inset-top)) 0.35rem 0.35rem;
-  background: var(--carton);
+  background: var(--laiton);
   color: #1b1712;
   font-size: 0.78rem;
   font-weight: 700;
@@ -855,7 +859,7 @@ body {
 }
 
 .notice--error {
-  background: var(--carton);
+  background: var(--laiton);
   color: #1b1712;
   box-shadow: none;
 }
@@ -915,7 +919,7 @@ body {
 }
 
 .board-tools button.on {
-  background: var(--carton);
+  background: var(--laiton);
   color: #1b1712;
   box-shadow: none;
 }
@@ -955,8 +959,8 @@ body {
   }
   35% {
     box-shadow:
-      inset 0 0 0 2px color-mix(in srgb, var(--feutre) 70%, transparent),
-      inset 0 0 40px -10px color-mix(in srgb, var(--feutre) 60%, transparent);
+      inset 0 0 0 2px color-mix(in srgb, var(--laiton) 70%, transparent),
+      inset 0 0 40px -10px color-mix(in srgb, var(--laiton) 60%, transparent);
   }
   100% {
     box-shadow: inset 0 0 0 2px var(--trait-fort);
@@ -969,7 +973,7 @@ body {
 
 /** La barre d'avancement change de teinte au fur et à mesure : on la sent monter. */
 .progress-fill {
-  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--feutre) 70%, transparent);
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--laiton) 70%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

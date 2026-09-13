@@ -1,6 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import { contrastRatio } from './contrast.js';
+
+// Sous jsdom, `URL` est celle du navigateur factice et `fileURLToPath` la
+// refuse : on lui passe la chaîne `href`, qu'il reparse lui-même.
+const ici = (relatif: string): string => fileURLToPath(new URL(relatif, import.meta.url).href);
 
 describe('contrastRatio', () => {
   it('calcule 21:1 entre blanc et noir', () => {
@@ -22,5 +29,16 @@ describe('le cadre du plateau reste lisible sur n’importe quelle photo', () =>
 
   it('l’anneau sombre contraste sur une photo claire représentative', () => {
     expect(contrastRatio(SOMBRE, '#e8dcc8')).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('la nouvelle palette est posée', () => {
+  it('déclare les cinq tons de l’identité « la boîte ouverte »', () => {
+    const css = readFileSync(ici('../styles.css'), 'utf8');
+    expect(css).toMatch(/--nuit:\s*#14100c/i);
+    expect(css).toMatch(/--feutre:\s*#2e4a3a/i);
+    expect(css).toMatch(/--noyer:\s*#8a5a34/i);
+    expect(css).toMatch(/--carton:\s*#e8dcc8/i);
+    expect(css).toMatch(/--laiton:\s*#e0a33c/i);
   });
 });
