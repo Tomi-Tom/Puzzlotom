@@ -869,6 +869,35 @@ body {
 }
 
 /*
+ * Geste 5 — le halo du voisin.
+ *
+ * La case d'arrivée du groupe qu'on tient, en laiton très pâle, qui respire.
+ * Elle ne se pose que pendant le geste : hors de la prise, elle résoudrait le
+ * puzzle à la place du joueur.
+ */
+.board-halo {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+
+.board-halo-cell {
+  fill: var(--laiton);
+  opacity: 0.15;
+  animation: haloRespire 1.4s ease-in-out infinite;
+}
+
+@keyframes haloRespire {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.22;
+  }
+}
+
+/*
  * Geste 3 — la tranche.
  *
  * Une pièce de puzzle a une épaisseur, et son carton se voit sur la tranche.

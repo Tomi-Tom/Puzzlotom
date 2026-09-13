@@ -48,6 +48,23 @@ beforeEach(() => {
   useStore.getState().reset();
 });
 
+describe('geste 5 — le halo du voisin', () => {
+  it('éclaire la case cible pendant un glissement', () => {
+    render(<Board room={ROOM} game={game([makePiece({ heldBy: 'moi' })])} />);
+    expect(screen.getByTestId('board-halo-0')).toBeInTheDocument();
+  });
+
+  it('n’éclaire rien quand personne ne tient rien', () => {
+    render(<Board room={ROOM} game={game([makePiece()])} />);
+    expect(screen.queryByTestId('board-halo-0')).not.toBeInTheDocument();
+  });
+
+  it('n’éclaire pas la case d’une pièce déjà posée', () => {
+    render(<Board room={ROOM} game={game([makePiece({ heldBy: 'moi', placed: true })])} />);
+    expect(screen.queryByTestId('board-halo-0')).not.toBeInTheDocument();
+  });
+});
+
 describe('geste 4 — le soulèvement', () => {
   it('porte la classe « en main » pendant qu’elle est saisie', () => {
     render(<Board room={ROOM} game={game([makePiece()])} />);

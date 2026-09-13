@@ -670,6 +670,39 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
           </svg>
         )}
 
+        {/*
+          Geste 5 — le halo du voisin.
+
+          Pendant qu'un groupe est en main, sa case d'arrivée respire en laiton.
+          On ne cherche plus à se rappeler où allait la pièce qu'on tient : le
+          cadre le dit, doucement, sans jamais l'indiquer avant la prise — ce
+          serait résoudre le puzzle à la place du joueur.
+
+          Toujours actif, indépendamment de la trame : ce n'est pas une aide
+          qu'on allume, c'est le retour d'un geste en cours.
+        */}
+        <svg
+          className="board-halo"
+          width={frame.w}
+          height={frame.h}
+          viewBox={`0 0 ${String(frame.w)} ${String(frame.h)}`}
+          aria-hidden="true"
+        >
+          {game.pieces
+            .filter((piece) => piece.heldBy !== null && !piece.placed)
+            .map((piece) => (
+              <rect
+                key={piece.id}
+                data-testid={`board-halo-${String(piece.id)}`}
+                className="board-halo-cell"
+                x={piece.col * cell.w}
+                y={piece.row * cell.h}
+                width={cell.w}
+                height={cell.h}
+              />
+            ))}
+        </svg>
+
         {game.pieces.map((piece) => {
           const held = piece.heldBy !== null && piece.heldBy !== playerId;
           return (
