@@ -45,6 +45,17 @@
 
   --trait: rgb(244 236 225 / 0.14);
   --trait-fort: rgb(244 236 225 / 0.3);
+
+  /*
+   * Le cadre commun (`@tombp/arcade`) n'écrit aucune couleur en dur : il lit
+   * ces quatre variables, et c'est ce qui lui donne la matière du jeu plutôt
+   * que celle du hub.
+   */
+  --arcade-encre: var(--encre);
+  --arcade-fond: color-mix(in srgb, var(--bois-clair) 80%, transparent);
+  --arcade-trait: var(--trait-fort);
+  --arcade-accent: var(--carton);
+  --arcade-fond-sur-accent: var(--bois);
 }
 
 html,
