@@ -869,6 +869,28 @@ body {
 }
 
 /*
+ * Geste 6 — la main de l'autre.
+ *
+ * Le rond de la couleur du joueur, avec son initiale, posé sur le fantôme de
+ * la pièce qu'il traîne. Il glisse d'un fantôme au suivant plutôt que de
+ * sauter : les messages arrivent par à-coups, la main doit avoir l'air continue.
+ */
+.board-cursor {
+  position: absolute;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+  color: var(--nuit);
+  font: 700 11px var(--font-sans);
+  transition: left 120ms linear, top 120ms linear;
+  pointer-events: none;
+}
+
+/*
  * Geste 5 — le halo du voisin.
  *
  * La case d'arrivée du groupe qu'on tient, en laiton très pâle, qui respire.

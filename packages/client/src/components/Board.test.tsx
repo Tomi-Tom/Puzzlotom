@@ -48,6 +48,29 @@ beforeEach(() => {
   useStore.getState().reset();
 });
 
+describe('geste 6 — la main de l’autre', () => {
+  const AVEC_ZOE: RoomView = {
+    ...ROOM,
+    players: [
+      { id: 'autre', name: 'Zoé', connected: true, isHost: false, color: '#3d8bd4', placed: 0 },
+    ],
+  };
+
+  it('affiche un rond de couleur avec l’initiale du joueur qui glisse une pièce', () => {
+    const { rerender } = render(<Board room={AVEC_ZOE} game={game([makePiece({ heldBy: 'autre' })])} />);
+    useStore.getState().ghost(0, 0.3, 0.3, 'autre');
+    rerender(<Board room={AVEC_ZOE} game={game([makePiece({ heldBy: 'autre' })])} />);
+    expect(screen.getByText('Z')).toBeInTheDocument();
+  });
+
+  it('ne montre pas de main pour un joueur qui n’est plus à la table', () => {
+    const { rerender } = render(<Board room={ROOM} game={game([makePiece({ heldBy: 'parti' })])} />);
+    useStore.getState().ghost(0, 0.3, 0.3, 'parti');
+    rerender(<Board room={ROOM} game={game([makePiece({ heldBy: 'parti' })])} />);
+    expect(screen.queryByTestId('board-cursor-0')).not.toBeInTheDocument();
+  });
+});
+
 describe('geste 5 — le halo du voisin', () => {
   it('éclaire la case cible pendant un glissement', () => {
     render(<Board room={ROOM} game={game([makePiece({ heldBy: 'moi' })])} />);

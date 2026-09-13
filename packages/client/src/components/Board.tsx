@@ -98,6 +98,15 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
   const image = useStore((state) => state.image);
   const playerId = useStore((state) => state.playerId);
   const nudge = useStore((state) => state.nudge);
+  /*
+   * Les fantômes, lus en React cette fois.
+   *
+   * L'abonnement impératif plus bas peint les *pièces* sans passer par React,
+   * pour tenir soixante images par seconde. Les mains, elles, sont quelques
+   * ronds au plus : un rendu React ordinaire suffit, et les deux lectures
+   * coexistent sans se gêner — l'une écrit dans le DOM, l'autre décrit.
+   */
+  const dragging = useStore((state) => state.dragging);
 
   const surfaceRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
@@ -799,6 +808,37 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
             />
           ))}
       </div>
+
+      {/*
+        Geste 6 — la main de l'autre.
+
+        On voyait la pièce d'un autre joueur se déplacer toute seule, sans
+        savoir qui la tenait ni si deux personnes visaient la même case. Le rond
+        de sa couleur, avec son initiale, suit son fantôme : la table redevient
+        une table où l'on voit les mains.
+
+        Aucune donnée nouvelle — `dragging` porte déjà `x`, `y` et `by` depuis
+        la tâche 1.1. C'est un affichage, pas un message de plus sur le fil.
+      */}
+      {Object.entries(dragging).map(([pieceId, fantome]) => {
+        const player = room.players.find((entry) => entry.id === fantome.by);
+        if (player === undefined) return null;
+        return (
+          <div
+            key={pieceId}
+            data-testid={`board-cursor-${pieceId}`}
+            className="board-cursor"
+            style={{
+              left: fantome.x * frame.w,
+              top: fantome.y * frame.h,
+              background: player.color,
+            }}
+            aria-hidden="true"
+          >
+            {player.name.charAt(0).toUpperCase()}
+          </div>
+        );
+      })}
 
       <div className="board-tools">
         {/*
