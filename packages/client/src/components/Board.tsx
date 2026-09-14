@@ -632,6 +632,13 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
    * pour que le geste réponde, on prévient le serveur ensuite. Sans ce second
    * temps, la pièce revenait à sa place au `sync` suivant et les autres
    * joueurs ne la voyaient jamais bouger.
+   *
+   * Le même chemin jusqu'au bout, donc **la saisie aussi**. Le serveur exige
+   * qu'une pièce soit tenue avant d'être lâchée (`requireHold`) : le tiroir
+   * lâchait sans saisir, l'action était refusée, et l'appui ne produisait
+   * qu'un « Cette pièce n'est pas saisie » pendant que la pièce filait au
+   * centre chez soi seulement, avant de revenir au `sync` suivant. Le tiroir
+   * est une main, il prend et il pose.
    */
   const bring = useCallback(
     (piece: PieceView) => {
@@ -639,6 +646,7 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
       const dy = 0.5 - piece.at.y;
       const ids = game.pieces.filter((entry) => entry.group === piece.group).map((entry) => entry.id);
       nudge(ids, dx, dy);
+      act({ type: 'grab', piece: piece.id });
       act({ type: 'drop', piece: piece.id, to: { x: piece.at.x + dx, y: piece.at.y + dy } });
     },
     [game.pieces, nudge],
