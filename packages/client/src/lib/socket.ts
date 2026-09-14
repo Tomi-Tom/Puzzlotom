@@ -11,13 +11,27 @@ import { io, type Socket } from 'socket.io-client';
 import {
   Channel,
   CHANNEL_PATH,
+  MAX_IMAGE_BYTES,
   SOCKET_PATH_FUNCTIONS,
   SOCKET_PATH_STANDALONE,
+  setMaxFrameBytes,
   type Ack,
   type ClientToServerEvents,
   type ServerToClientEvents,
   type SocketLike,
 } from '@puzzlotom/engine';
+
+/**
+ * Un `sync` porte l'image de la table : il faut lui faire de la place.
+ *
+ * Le cadrage refuse **avant analyse** tout message de plus de 16 Kio, et il le
+ * fait sans bruit — c'est voulu pour un message illisible, cela ne l'est pas
+ * pour le seul message lourd du jeu. Le serveur autonome et le Worker relèvent
+ * cette limite (`app.ts`, `worker/src/index.ts`) ; le client la relève ici, du
+ * même chiffre et pour la même raison. Sans cela, l'image n'arrive jamais en
+ * production : pas d'aperçu au salon, et la partie ne démarre pas.
+ */
+setMaxFrameBytes(MAX_IMAGE_BYTES + 64 * 1024);
 
 /**
  * L'adresse du canal WebSocket natif, s'il doit remplacer Socket.IO.
