@@ -7,12 +7,29 @@
 > deux connexions, zéro coupure après 360 s, la seconde retrouve la table et
 > l'image de la première.**
 >
-> **Reste à faire avant de pousser :** `npm run deploy -w @puzzlotom/worker`
-> (aucune session `wrangler` n'était ouverte sur cette machine), puis rejouer
-> `smoke:ws` et `smoke:endurance` avec
-> `PUZZLOTOM_CHANNEL_URL=wss://puzzlotom-salon.yamstom-worker.workers.dev/ws`.
-> Tant que le worker n'est pas déployé, le temps réel de production ne
-> répondra pas.
+> **Le worker est déployé, et il répond.** Vérifié le 14 septembre 2026 au
+> soir contre `wss://puzzlotom-salon.yamstom-worker.workers.dev/ws` :
+> `smoke:ws` rend « Tout est vert. » ; `smoke:endurance` tient 360 s sans une
+> coupure, et la seconde connexion retrouve la table et l'image de la
+> première ; et une partie complète à deux, jouée au navigateur depuis un
+> build de production, va jusqu'à `12 / 12`. Le plafond des trois cent quinze
+> secondes, qui était la raison de tout ce document, n'existe plus.
+>
+> **Deux choses restent à savoir, et elles tiennent au Worker :**
+>
+> 1. **L'horloge de l'objet n'avance pas.** Un Worker ne remet son horloge à
+>    l'heure qu'après une entrée-sortie, et le salon n'en fait aucune : il ne
+>    lit ni n'écrit de stockage. Mesuré, `game.startedAt` identique à la
+>    milliseconde après neuf secondes de temps réel. La graine du mélange n'en
+>    dépend plus (`rooms.ts`), mais la durée affichée en fin de partie
+>    (`0:00` en ligne), le bail sur une pièce tenue, le délai de reconnexion et
+>    le ménage des tables inactives, eux, en dépendent encore.
+> 2. **Un seul objet nommé tient toutes les tables.** C'est ce qui règle le
+>    défaut des fonctions, et c'est aussi un point unique de rupture : le
+>    14 septembre au soir, l'objet a rendu `500` sur toute poignée de main
+>    WebSocket pendant plusieurs minutes — donc plus aucune table pour
+>    personne — pendant que `/health` restait vert, cette route ne le
+>    traversant pas. Il est reparti seul.
 
 Puzzlotom garde deux choses en mémoire pendant une partie : les positions des
 pièces, et **l'image**. C'est la seule de la collection qui pèse — quelques
