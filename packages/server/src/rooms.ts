@@ -37,6 +37,24 @@ import {
   type RoomView,
 } from '@puzzlotom/engine';
 
+/**
+ * La graine du mélange, tirée du hasard et non de l'horloge.
+ *
+ * Elle venait de `Date.now()`, ce qui marche partout sauf là où le jeu tourne :
+ * dans un Worker, l'horloge n'avance qu'après une entrée-sortie, et le salon
+ * n'en fait aucune. Mesuré contre le Durable Object de production — zéro
+ * milliseconde de temps serveur pour neuf secondes de temps réel — deux tables
+ * ouvertes dans le même objet recevaient la même graine, donc exactement le
+ * même puzzle. Le hasard cryptographique, lui, existe dans les deux hôtes et ne
+ * dépend d'aucune horloge.
+ *
+ * Le moteur reste déterministe : c'est toujours une graine qu'il reçoit, et les
+ * tests lui en donnent une fixe.
+ */
+function seedShuffle(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+}
+
 /** Codes de table : quatre lettres, sans I ni O qui se lisent 1 et 0. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
@@ -262,7 +280,7 @@ export class RoomManager {
 
     const { state } = createGame(
       { options: room.options, ratio: room.imageRatio, now: Date.now() },
-      createSeededRng(Date.now() >>> 0),
+      createSeededRng(seedShuffle()),
     );
     room.game = state;
     room.status = 'playing';
@@ -307,7 +325,7 @@ export class RoomManager {
     if (options.keepImage && room.image !== null) {
       const { state } = createGame(
         { options: room.options, ratio: room.imageRatio, now: Date.now() },
-        createSeededRng(Date.now() >>> 0),
+        createSeededRng(seedShuffle()),
       );
       room.game = state;
       room.status = 'playing';
