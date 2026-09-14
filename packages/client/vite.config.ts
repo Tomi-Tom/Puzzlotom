@@ -27,12 +27,6 @@ export default defineConfig(
     },
     test: {
       setupFiles: ['./src/test/setup.ts'],
-      // Le `dist/` publié du paquet commun importe ses voisins sans extension
-      // (`from './fiches'`) : Vite sait résoudre, Node non. Vitest externalise
-      // `node_modules` par défaut et le chargerait donc nativement, où il
-      // casse. On le fait passer par la transformation de Vite, en attendant
-      // que le paquet émette des chemins complets.
-      server: { deps: { inline: ['@tombp/arcade'] } },
     },
   }),
 );
