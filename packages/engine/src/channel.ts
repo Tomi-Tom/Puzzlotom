@@ -76,6 +76,8 @@ export class Channel {
   private socket: SocketLike | null = null;
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
+  /** Les demandes émises avant l'ouverture, dans l'ordre où elles sont venues. */
+  private readonly outbox: { id: number; frame: string }[] = [];
   private readonly listeners = new Map<string, Set<Listener>>();
   private retryMs = RETRY_MIN_MS;
   private retryTimer: TimerHandle | null = null;
@@ -127,10 +129,15 @@ export class Channel {
    * Rejette dans trois cas, et il faut les trois : refus métier, silence
    * prolongé, et coupure de la connexion. Sans le troisième, un bouton
    * resterait bloqué jusqu'au délai de garde à chaque reconnexion.
+   *
+   * **Une demande faite pendant l'ouverture attend l'ouverture.** Un écran
+   * demande la connexion puis, dans la foulée, crée sa table : entre les deux
+   * il y a un aller-retour réseau, et refuser net pendant ce temps rendrait
+   * « Pas de connexion au serveur » à chaque première table. Le délai de garde
+   * court déjà : un socket qui ne s'ouvre jamais rejette de lui-même.
    */
   request<T>(event: string, payload: unknown): Promise<T> {
-    const socket = this.socket;
-    if (!socket || !this.connected) {
+    if (this.socket === null && this.stopped) {
       return Promise.reject(new Error('Pas de connexion au serveur'));
     }
 
@@ -140,11 +147,15 @@ export class Channel {
     return new Promise<T>((resolve, reject) => {
       const timer = this.timers.set(() => {
         this.pending.delete(id);
+        this.drop(id);
         reject(new Error('Le serveur ne répond pas'));
       }, ACK_TIMEOUT_MS);
 
       this.pending.set(id, { resolve: resolve as (value: never) => void, reject, timer });
-      socket.send(encodeFrame({ t: 'req', id, e: event, d: payload }));
+
+      const frame = encodeFrame({ t: 'req', id, e: event, d: payload });
+      if (this.socket !== null && this.connected) this.socket.send(frame);
+      else this.outbox.push({ id, frame });
     });
   }
 
@@ -203,6 +214,10 @@ export class Channel {
     socket.onopen = () => {
       this.connected = true;
       this.retryMs = RETRY_MIN_MS;
+      // Ce qui attendait l'ouverture part d'abord : l'écran qui a demandé la
+      // connexion puis sa table doit voir sa table, pas un refus.
+      const attente = this.outbox.splice(0, this.outbox.length);
+      for (const { frame } of attente) socket.send(frame);
       this.fire('connect');
     };
 
@@ -253,9 +268,16 @@ export class Channel {
     settle(waiting, frame.r);
   }
 
+  /** Retire une demande de la file d'attente : plus personne ne l'attend. */
+  private drop(id: number): void {
+    const index = this.outbox.findIndex((entry) => entry.id === id);
+    if (index >= 0) this.outbox.splice(index, 1);
+  }
+
   private abortPending(reason: string): void {
     const waiting = [...this.pending.values()];
     this.pending.clear();
+    this.outbox.length = 0;
     for (const entry of waiting) {
       this.timers.clear(entry.timer);
       entry.reject(new Error(reason));
