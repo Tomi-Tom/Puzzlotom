@@ -71,9 +71,10 @@ describe('Channel.request avant l’ouverture', () => {
 
     ouvrir();
     expect(envoyes).toHaveLength(1);
-    expect(JSON.parse(envoyes[0])).toMatchObject({ t: 'req', e: 'room:create' });
+    const partie = JSON.parse(envoyes[0] ?? '{}') as { t: string; e: string; id: number };
+    expect(partie).toMatchObject({ t: 'req', e: 'room:create' });
 
-    const { id } = JSON.parse(envoyes[0]) as { id: number };
+    const { id } = partie;
     socket.onmessage?.({
       data: encodeFrame({ t: 'ack', id, r: { ok: true, data: { code: 'ABCD' } } }),
     });
