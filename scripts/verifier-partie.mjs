@@ -159,6 +159,7 @@ const lirePlateau = () => {
 
   return {
     cadre: { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
+    vue: { w: window.innerWidth, h: window.innerHeight },
     cols: parts === null ? 0 : Math.round(Number(parts[1]) / 100),
     rows: parts === null ? 0 : Math.round(Number(parts[2]) / 100),
     tiroirVisible: tiroir !== null && getComputedStyle(tiroir).display !== 'none',
@@ -176,15 +177,20 @@ const lirePlateau = () => {
  * centre de sa cellule. Viser le centre de la case d'arrivée suffit donc, et
  * l'écart restant est très en deçà de l'aimantation (`SNAP_RATIO`).
  */
-async function poser(page, plateau, piece) {
+function caseDe(plateau, piece) {
   const col = piece.id % plateau.cols;
   const row = Math.floor(piece.id / plateau.cols);
-  const x = plateau.cadre.x + ((col + 0.5) * plateau.cadre.w) / plateau.cols;
-  const y = plateau.cadre.y + ((row + 0.5) * plateau.cadre.h) / plateau.rows;
+  return {
+    x: plateau.cadre.x + ((col + 0.5) * plateau.cadre.w) / plateau.cols,
+    y: plateau.cadre.y + ((row + 0.5) * plateau.cadre.h) / plateau.rows,
+  };
+}
 
+async function poser(page, plateau, piece) {
+  const cible = caseDe(plateau, piece);
   await page.mouse.move(piece.cx, piece.cy);
   await page.mouse.down();
-  await page.mouse.move(x, y, { steps: 12 });
+  await page.mouse.move(cible.x, cible.y, { steps: 12 });
   await page.mouse.up();
 }
 
@@ -207,32 +213,97 @@ async function attendreAvancement(page, avant) {
 }
 
 /**
+ * Déplace le plateau pour dégager une pièce qu'on ne peut pas prendre.
+ *
+ * Au-dessus de 640 px il n'y a pas de tiroir, et deux choses mettent une pièce
+ * hors d'atteinte : la barre d'outils, en bas à droite, qui lui passe dessus ;
+ * et le bord de l'écran, car « tout voir » ne compte pour le débord des pièces
+ * qu'une demi-languette de chaque côté, jamais la cellule entière d'une pièce
+ * posée au bord de la zone de mélange (`computeFitView`) — il en reste une
+ * dont le centre tombe quelques pixels dehors. Un joueur ferait glisser le
+ * feutre ; l'automate aussi, en prenant le plateau sur un point nu.
+ */
+async function degager(page) {
+  const plan = await page.evaluate(() => {
+    const surface = document.querySelector('[data-testid="board-surface"]');
+    if (surface === null) return null;
+    const boite = surface.getBoundingClientRect();
+
+    const coince = [...document.querySelectorAll('[data-testid^="piece-"]')]
+      .filter((noeud) => !noeud.classList.contains('piece--placed'))
+      .map((noeud) => noeud.getBoundingClientRect())
+      .map((r) => ({ cx: r.left + r.width / 2, cy: r.top + r.height / 2 }))
+      .find(({ cx, cy }) => document.elementFromPoint(cx, cy)?.closest('[data-testid^="piece-"]') == null);
+    if (coince === undefined) return null;
+
+    const dx = boite.left + boite.width / 2 - coince.cx;
+    const dy = boite.top + boite.height / 2 - coince.cy;
+    const borne = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    // Un point de feutre nu : ni pièce, ni bouton, ni barre par-dessus.
+    for (let i = 0; i < 40; i += 1) {
+      const x = boite.left + ((i % 8) + 0.5) * (boite.width / 8);
+      const y = boite.top + (Math.floor(i / 8) + 0.5) * (boite.height / 5);
+      const sous = document.elementFromPoint(x, y);
+      if (sous === null || !surface.contains(sous)) continue;
+      if (sous.closest('[data-testid^="piece-"]') !== null || sous.closest('button') !== null) continue;
+      const fin = {
+        x: borne(x + dx, boite.left + 24, boite.right - 24),
+        y: borne(y + dy, boite.top + 24, boite.bottom - 24),
+      };
+      if (Math.hypot(fin.x - x, fin.y - y) < 12) continue;
+      return { depart: { x, y }, fin };
+    }
+    return null;
+  });
+  if (plan === null) return false;
+
+  await page.mouse.move(plan.depart.x, plan.depart.y);
+  await page.mouse.down();
+  await page.mouse.move(plan.fin.x, plan.fin.y, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+  return true;
+}
+
+/**
  * Pose une pièce depuis cette page, quitte à la faire venir d'abord.
  *
  * Sous 640 px, les pièces hors champ ne s'atteignent que par le tiroir : un
  * appui les ramène au centre du cadre — c'est le geste que le jeu propose au
- * joueur, et c'est celui que l'automate emprunte.
+ * joueur au doigt, et c'est celui que l'automate emprunte. Au-dessus, il
+ * déplace le plateau, comme on le ferait à la souris.
  */
 async function poserUne(page) {
-  let plateau = await page.evaluate(lirePlateau);
-  if (plateau === null) return false;
+  for (let essai = 0; essai < 5; essai += 1) {
+    const plateau = await page.evaluate(lirePlateau);
+    if (plateau === null || plateau.cols === 0) return false;
 
-  let piece = plateau.pieces.find((entree) => !entree.posee && entree.attrapable);
+    // Il faut pouvoir prendre la pièce **et** atteindre sa case : après un
+    // déplacement du plateau, le cadre aussi a bougé.
+    const piece = plateau.pieces.find((entree) => {
+      if (entree.posee || !entree.attrapable) return false;
+      const cible = caseDe(plateau, entree);
+      return cible.x > 0 && cible.y > 0 && cible.x < plateau.vue.w && cible.y < plateau.vue.h;
+    });
 
-  if (piece === undefined && plateau.tiroirVisible) {
-    const tiroir = page.locator('.board-tray-piece');
-    if ((await tiroir.count()) === 0) return false;
-    await tiroir.first().click();
-    await page.waitForTimeout(300);
-    plateau = await page.evaluate(lirePlateau);
-    piece = plateau?.pieces.find((entree) => !entree.posee && entree.attrapable);
+    if (piece !== undefined) {
+      const avant = plateau.posees;
+      await poser(page, plateau, piece);
+      return attendreAvancement(page, avant);
+    }
+
+    if (plateau.tiroirVisible) {
+      const tiroir = page.locator('.board-tray-piece');
+      if ((await tiroir.count()) === 0) return false;
+      await tiroir.first().click();
+      await page.waitForTimeout(300);
+      continue;
+    }
+
+    if (!(await degager(page))) return false;
   }
-
-  if (piece === undefined || plateau === null) return false;
-
-  const avant = plateau.posees;
-  await poser(page, plateau, piece);
-  return attendreAvancement(page, avant);
+  return false;
 }
 
 /* --- La partie ----------------------------------------------------------- */
