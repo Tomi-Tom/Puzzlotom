@@ -6,7 +6,9 @@
  * ce script : « une pièce posée par l'hôte n'apparaît jamais chez l'invité ».
  * Un test de rendu ne peut pas le prouver — il faut deux navigateurs, un vrai
  * serveur entre eux, et de vrais gestes de souris. Le script échoue donc si
- * **l'invité** ne voit pas le compteur atteindre 12 / 12 et l'écran de fin.
+ * **l'invité** ne voit pas le compteur atteindre 12 / 12 et l'écran de fin —
+ * et si une main de joueur reste posée sur une table où plus rien n'est tenu,
+ * qui est l'autre moitié du même défaut.
  *
  * Trois choix méritent d'être dits.
  *
@@ -319,10 +321,23 @@ async function jouer(navigateur, format, fixture) {
   await invite.screenshot({ path: vers(`partie-fin-invite-${format.nom}.png`) });
 
   const avancement = (await invite.locator('.progress-text').first().textContent())?.trim() ?? '—';
+
+  /*
+   * Le second verdict, et c'est encore le P0 de la tâche 1.1.
+   *
+   * Une table finie ne tient plus rien : il ne doit donc plus y rester une
+   * seule main de joueur. C'est ce que le nettoyage d'`applySync` promet, et
+   * c'est ce qu'aucun test de rendu ne peut prouver — il faut deux clients et
+   * un serveur pour que les messages se croisent.
+   */
+  const fantomes =
+    (await hote.locator('.board-cursor').count()) +
+    (await invite.locator('.board-cursor').count());
+
   await salonInvite.close();
   await salonHote.close();
 
-  return { verdict, avancement, posees, erreurs };
+  return { verdict, avancement, posees, fantomes, erreurs };
 }
 
 /* --- Le déroulé ---------------------------------------------------------- */
@@ -338,12 +353,17 @@ for (const format of FORMATS) {
   const bilan = await jouer(navigateur, format, fixture);
   const etat = bilan.verdict ? '✓' : '✗';
   console.log(
-    `[${format.nom}] partie jouée à deux — l'invité voit ${bilan.avancement} ${etat}`,
+    `[${format.nom}] partie jouée à deux — l'invité voit ${bilan.avancement} ${etat}` +
+      `, ${bilan.fantomes === 0 ? 'aucune main restée sur la table ✓' : `${bilan.fantomes} main(s) restée(s) ✗`}`,
   );
   if (!bilan.verdict) {
     console.error(
       `  ÉCHEC : l'invité n'a pas vu la partie se terminer (${bilan.posees} / ${PIECES} posées côté hôte).`,
     );
+    echecs += 1;
+  }
+  if (bilan.fantomes > 0) {
+    console.error('  ÉCHEC : un fantôme de main survit à la fin de la partie (P0 de la tâche 1.1).');
     echecs += 1;
   }
   if (bilan.erreurs.length > 0) {

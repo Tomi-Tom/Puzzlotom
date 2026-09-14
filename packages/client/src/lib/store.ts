@@ -111,8 +111,25 @@ export const useStore = create<StoreState>((set, get) => ({
 
   setImage: (image) => set({ image }),
 
-  ghost: (piece, x, y, by) =>
-    set({ dragging: { ...get().dragging, [piece]: { x, y, by, at: Date.now() } } }),
+  /**
+   * Un fantôme n'entre que si quelqu'un tient encore la pièce.
+   *
+   * Le ménage d'`applySync` ne peut rien contre un message qui arrive *après*
+   * lui, et cela arrive : les glissements voyagent à part du reste et le
+   * serveur n'en diffuse qu'une partie (R52), si bien que le dernier `drag`
+   * d'un geste double parfois le `sync` du lâcher. Le fantôme entrait alors
+   * dans `dragging` et n'en ressortait plus jamais — plus personne ne tient la
+   * pièce, donc plus aucun `sync` ne la concerne, et la main d'un joueur
+   * restait posée sur une table finie.
+   *
+   * Tant que la vérité n'est pas connue, on accepte : c'est le cas du tout
+   * premier message, où ne rien peindre serait pire.
+   */
+  ghost: (piece, x, y, by) => {
+    const vue = get().game?.pieces.find((entry) => entry.id === piece);
+    if (vue !== undefined && vue.heldBy === null) return;
+    set({ dragging: { ...get().dragging, [piece]: { x, y, by, at: Date.now() } } });
+  },
 
   clearGhost: (piece) => {
     const next = { ...get().dragging };

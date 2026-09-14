@@ -81,6 +81,55 @@ describe('applySync efface les fantômes obsolètes', () => {
     );
     expect(useStore.getState().dragging[7]).toBeDefined();
   });
+
+  it('refuse un `drag` arrivé après le `sync` qui a reposé la pièce', () => {
+    // Le nettoyage de `applySync` ne peut rien contre un message qui arrive
+    // *après* lui : le serveur diffuse les glissements à part et n'en envoie
+    // qu'une partie, si bien que le dernier `drag` d'un geste double parfois
+    // le `sync` du lâcher. Le fantôme entrait alors dans `dragging` sans que
+    // rien ne vienne plus jamais l'en sortir — plus personne ne tient la
+    // pièce, donc plus aucun `sync` ne la concerne. L'automate de la tâche 6.3
+    // laissait ainsi une main d'invité posée sur une table finie.
+    const posee = view([
+      {
+        id: 5,
+        col: 1,
+        row: 1,
+        edges: { top: 0, right: 0, bottom: 0, left: 0 },
+        at: { x: 0.25, y: 1 / 3 },
+        group: 5,
+        placed: true,
+        turn: 0,
+        heldBy: null,
+      },
+    ]);
+    useStore.getState().applySync(room(), posee);
+    useStore.getState().ghost(5, 0.9, 0.9, 'toi');
+
+    expect(useStore.getState().dragging[5]).toBeUndefined();
+  });
+
+  it('accepte le fantôme d’une pièce que le serveur dit tenue', () => {
+    useStore.getState().applySync(
+      room(),
+      view([
+        {
+          id: 7,
+          col: 0,
+          row: 0,
+          edges: { top: 0, right: 0, bottom: 0, left: 0 },
+          at: { x: 0.1, y: 0.1 },
+          group: 7,
+          placed: false,
+          turn: 0,
+          heldBy: 'toi',
+        },
+      ]),
+    );
+    useStore.getState().ghost(7, 0.3, 0.3, 'toi');
+
+    expect(useStore.getState().dragging[7]).toBeDefined();
+  });
 });
 
 describe('applySync garde l’image déjà reçue', () => {
