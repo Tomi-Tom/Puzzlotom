@@ -43,7 +43,14 @@ Trois idées portent le jeu :
 ```bash
 npm install
 npm run dev      # client sur 5178, serveur sur 3007
-npm test         # moteur
+npm test         # moteur, serveur et client
+npm run check    # typecheck, tests, build — le filet avant de pousser
+npm run verify   # une partie complète jouée à deux, aux trois formats
 ```
+
+`npm run verify` demande un `npm run dev` lancé à côté : il ouvre deux
+navigateurs, joue un puzzle de douze pièces jusqu'au bout en alternant l'hôte
+et l'invité, et échoue si l'invité ne voit pas la partie se terminer. Les
+captures atterrissent dans `docs/refonte/captures/`.
 
 À lire avant de toucher au multijoueur : [`docs/HEBERGEMENT.md`](docs/HEBERGEMENT.md).
