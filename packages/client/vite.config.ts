@@ -20,10 +20,29 @@ export default defineConfig(
         '@': resolve('./src'),
       },
     },
+    // Le banc de mesure (`banc.html`) n'est construit que sur demande : il ne
+    // part jamais en ligne avec le jeu.
+    ...(process.env.PUZZLOTOM_BANC === '1'
+      ? {
+          build: {
+            outDir: 'dist-banc',
+            rollupOptions: {
+              input: { index: resolve('./index.html'), banc: resolve('./banc.html') },
+            },
+          },
+        }
+      : {}),
     server: {
       host: true,
       port: 5178,
-      proxy: { '/socket.io': { target: 'http://localhost:3007', ws: true } },
+      // `PUZZLOTOM_PORT` laisse deux copies du jeu tourner côte à côte : un
+      // serveur par copie, chacune sur son port.
+      proxy: {
+        '/socket.io': {
+          target: `http://localhost:${process.env.PUZZLOTOM_PORT ?? '3007'}`,
+          ws: true,
+        },
+      },
     },
     test: {
       setupFiles: ['./src/test/setup.ts'],
