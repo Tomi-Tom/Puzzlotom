@@ -186,8 +186,11 @@ describe('le tiroir de tri', () => {
   });
 });
 
+/** Les fantômes se peignent à l'image suivante : on l'attend. */
+const uneImage = (): Promise<void> => new Promise((fin) => requestAnimationFrame(() => fin()));
+
 describe('le fantôme de glissement (régression P0)', () => {
-  it('ne reste pas peint dans le DOM une fois la pièce posée', () => {
+  it('ne reste pas peint dans le DOM une fois la pièce posée', async () => {
     const { rerender } = render(<Board room={ROOM} game={game([makePiece({ heldBy: 'autre' })])} />);
     const node = screen.getByTestId('piece-0');
     const homeTransform = node.style.transform;
@@ -195,6 +198,7 @@ describe('le fantôme de glissement (régression P0)', () => {
     // Un fantôme arrive : l'abonnement de Board le peint directement dans
     // le DOM, hors de React (voir « Ce qu'il ne faut PAS casser »).
     useStore.getState().ghost(0, 0.9, 0.9, 'autre');
+    await uneImage();
     expect(node.style.transform).not.toBe(homeTransform);
 
     // Le serveur confirme que la pièce est posée, à la position que React
@@ -207,11 +211,12 @@ describe('le fantôme de glissement (régression P0)', () => {
     const placed = makePiece({ placed: true, heldBy: null });
     useStore.getState().applySync(ROOM, game([placed]));
     rerender(<Board room={ROOM} game={game([placed])} />);
+    await uneImage();
 
     expect(node.style.transform).toBe(homeTransform);
   });
 
-  it('n’est pas repeint par le fantôme suivant une fois la pièce relâchée', () => {
+  it('n’est pas repeint par le fantôme suivant une fois la pièce relâchée', async () => {
     // Le scénario exact de l'audit : une pièce posée par l'autre, puis un
     // nouveau glissement ailleurs. Avant la tâche 1.1, le fantôme de la
     // première pièce restait dans `dragging`, et chaque nouveau fantôme la
@@ -220,6 +225,7 @@ describe('le fantôme de glissement (régression P0)', () => {
     const held = [makePiece({ id: 0, heldBy: 'autre' }), makePiece({ id: 1, col: 1, group: 1, at: { x: 0.25, y: 0 } })];
     const { rerender } = render(<Board room={ROOM} game={game(held)} />);
     useStore.getState().ghost(0, 0.9, 0.9, 'autre');
+    await uneImage();
 
     const settled = [
       makePiece({ id: 0, placed: true, at: { x: 0.1, y: 0.1 } }),
@@ -231,6 +237,7 @@ describe('le fantôme de glissement (régression P0)', () => {
     const homeTransform = node.style.transform;
 
     useStore.getState().ghost(1, 0.8, 0.8, 'autre');
+    await uneImage();
 
     expect(screen.getByTestId('piece-1').style.transform).not.toBe(homeTransform);
     expect(node.style.transform).toBe(homeTransform);

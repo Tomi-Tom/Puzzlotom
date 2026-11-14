@@ -375,7 +375,52 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
     node.style.zIndex = haut ? '800' : '10';
   }, []);
 
+  /** Les fantômes reçus depuis la dernière image : `null`, la pièce rentre. */
+  const enAttente = useRef(new Map<number, { x: number; y: number } | null>());
+
+  /** Les membres de chaque groupe, calculés une fois par état de la partie. */
+  const groupes = useMemo(() => {
+    const parGroupe = new Map<number, PieceView[]>();
+    for (const piece of game.pieces) {
+      const liste = parGroupe.get(piece.group);
+      if (liste === undefined) parGroupe.set(piece.group, [piece]);
+      else liste.push(piece);
+    }
+    return parGroupe;
+  }, [game.pieces]);
+
   useEffect(() => {
+    /*
+     * Les messages `drag` arrivent vingt fois par seconde et par main, sans
+     * rapport avec les images de l'écran. On ne note que **les pièces dont le
+     * fantôme a changé**, et l'on peint une seule fois par image, la dernière
+     * position connue : plusieurs messages entre deux images ne coûtent
+     * qu'une écriture, et une main immobile ne coûte rien.
+     */
+    // Ce qui attend l'image suivante survit à un changement d'état de la
+    // partie : l'effet suivant le peint avec les positions à jour.
+    const aPeindre = enAttente.current;
+    let image = 0;
+
+    const peindre = (): void => {
+      image = 0;
+      for (const [id, ghost] of aPeindre) {
+        const piece = game.pieces[id];
+        if (piece === undefined) continue;
+        const membres = groupes.get(piece.group) ?? [piece];
+        const dx = ghost === null ? 0 : ghost.x - piece.at.x;
+        const dy = ghost === null ? 0 : ghost.y - piece.at.y;
+        for (const entry of membres) {
+          paint(entry, dx, dy);
+          // La pièce d'un autre se soulève comme la sienne : ombre longue et
+          // au-dessus des autres, sinon elle glisse *sous* les pièces
+          // qu'elle traverse et le gant tient du vide.
+          soulever(entry.id, ghost !== null);
+        }
+      }
+      aPeindre.clear();
+    };
+
     const unsubscribe = useStore.subscribe((state, previous) => {
       if (state.dragging === previous.dragging) return;
       // Un fantôme qui disparaît remet sa pièce chez elle. Le magasin efface
@@ -385,35 +430,19 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
       // peinte là où le fantôme l'avait laissée. On repeint donc le groupe
       // entier à sa place, et le rendu qui suit affine s'il y a lieu.
       for (const key of Object.keys(previous.dragging)) {
-        if (key in state.dragging) continue;
-        const piece = game.pieces[Number(key)];
-        if (piece === undefined) continue;
-        for (const entry of game.pieces) {
-          if (entry.group !== piece.group) continue;
-          paint(entry, 0, 0);
-          soulever(entry.id, false);
-        }
+        if (!(key in state.dragging)) aPeindre.set(Number(key), null);
       }
       for (const [key, ghost] of Object.entries(state.dragging)) {
-        const id = Number(key);
-        const piece = game.pieces[id];
-        if (piece === undefined) continue;
-        const ids = game.pieces.filter((entry) => entry.group === piece.group).map((e) => e.id);
-        const dx = ghost.x - piece.at.x;
-        const dy = ghost.y - piece.at.y;
-        for (const other of ids) {
-          const entry = game.pieces[other];
-          if (entry === undefined) continue;
-          paint(entry, dx, dy);
-          // La pièce d'un autre se soulève comme la sienne : ombre longue et
-          // au-dessus des autres, sinon elle glisse *sous* les pièces
-          // qu'elle traverse et le gant tient du vide.
-          soulever(entry.id, true);
-        }
+        if (previous.dragging[Number(key)] !== ghost) aPeindre.set(Number(key), ghost);
       }
+      if (aPeindre.size > 0 && image === 0) image = requestAnimationFrame(peindre);
     });
-    return unsubscribe;
-  }, [game.pieces, paint, soulever]);
+    if (aPeindre.size > 0) image = requestAnimationFrame(peindre);
+    return () => {
+      unsubscribe();
+      if (image !== 0) cancelAnimationFrame(image);
+    };
+  }, [game.pieces, groupes, paint, soulever]);
 
   /* --- Le plateau : zoom et déplacement ---------------------------------- */
 
