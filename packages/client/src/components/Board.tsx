@@ -44,6 +44,7 @@ import { act, drag } from '../lib/actions.js';
 import { BOX, OVER, piecePath } from '../lib/shape.js';
 import { colorOf, useStore } from '../lib/store.js';
 import { computeFitView } from '../lib/viewport.js';
+import { ChoixRendu } from './ChoixRendu.js';
 import { Mains } from './Mains.js';
 
 /** Taille du cadre à l'écran, en pixels, avant zoom. */
@@ -701,7 +702,9 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
     <div
       ref={surfaceRef}
       data-testid="board-surface"
-      className={`board-surface${remaining === 1 ? ' board-surface--last' : ''}`}
+      className={`board-surface${remaining === 1 ? ' board-surface--last' : ''}${
+        game.pieces.length > 600 ? ' board-surface--dense' : ''
+      }`}
       onPointerDown={onSurfaceDown}
       onWheel={onWheel}
     >
@@ -940,6 +943,7 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
         <button type="button" onClick={() => zoomBy(1 / 1.25)} title="Réduire">
           −
         </button>
+        <ChoixRendu />
       </div>
     </div>
   );

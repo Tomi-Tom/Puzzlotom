@@ -53,9 +53,11 @@ export function Mains({
         const player = room.players.find((entry) => entry.id === fantome.by);
         if (player === undefined) return null;
         const siege = SIEGES[Math.max(0, autres.indexOf(player)) % SIEGES.length] ?? 180;
-        // La prise est au centre de la pièce, pas à son coin.
-        const x = fantome.x * frame.w + cell.w / 2;
-        const y = fantome.y * frame.h + cell.h / 2;
+        // La prise est au bord de la pièce, du côté d'où vient le bras : les
+        // doigts la pincent, la paume reste dehors et la pièce se voit.
+        const angle = (siege * Math.PI) / 180;
+        const x = fantome.x * frame.w + cell.w / 2 - Math.sin(angle) * cell.w * 0.36;
+        const y = fantome.y * frame.h + cell.h / 2 + Math.cos(angle) * cell.h * 0.36;
         return (
           <div
             key={pieceId}
@@ -100,14 +102,27 @@ function Gant(): JSX.Element {
   );
   return (
     <svg className="gant-svg" width="1" height="1" viewBox="0 0 1 1" overflow="visible">
+      <defs>
+        <linearGradient id="gant-manche" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1f1918" />
+          <stop offset="0.55" stopColor="#1f1918" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#1f1918" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="gant-manche-ombre" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1e0a05" stopOpacity="0.2" />
+          <stop offset="1" stopColor="#1e0a05" stopOpacity="0" />
+        </linearGradient>
+      </defs>
       <g className="gant-ombre" transform="translate(12,20)">
-        <rect x="-64" y="150" width="128" height="900" />
+        <rect x="-64" y="150" width="128" height="230" fill="url(#gant-manche-ombre)" />
         <ellipse cx="4" cy="96" rx="58" ry="66" />
         <g strokeWidth="30" strokeLinecap="round" strokeLinejoin="round" fill="none">
           {doigts}
         </g>
       </g>
-      <rect x="-64" y="168" width="128" height="900" fill="#1f1918" />
+      {/* La manche de la blouse, qui se perd dans l'ombre : un bras entier
+          barrait la table d'un bord à l'autre et cachait les pièces. */}
+      <rect x="-64" y="168" width="128" height="230" fill="url(#gant-manche)" />
       <rect className="gant-fonce" x="-58" y="128" width="116" height="58" rx="18" />
       <rect x="-58" y="132" width="116" height="10" rx="5" fill="rgb(255 255 255 / 0.18)" />
       <g className="gant-fonce-trait" strokeWidth="31" strokeLinecap="round" strokeLinejoin="round" fill="none">

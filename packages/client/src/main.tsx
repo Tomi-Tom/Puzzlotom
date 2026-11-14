@@ -7,6 +7,7 @@ import { qualite } from './lib/qualite/index.js';
 // quatre variables `--arcade-*` de styles.css lui donnent sa couleur.
 import '@tombp/arcade/arcade.css';
 import './styles.css';
+import './chambre.css';
 
 /*
  * Le palier de rendu : estimé tout de suite, mesuré une seconde et demie plus

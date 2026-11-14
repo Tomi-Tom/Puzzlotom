@@ -11,7 +11,8 @@
  * - `n` : nombre de pièces demandé au découpage ;
  * - `poses` : part des pièces déjà à leur place ;
  * - `mains` : nombre d'autres joueurs qui traînent une pièce en rond ;
- * - `fin=1` : la partie est finie à l'ouverture (le final se joue).
+ * - `fin=1` : la partie est finie à l'ouverture (le final se joue) ;
+ * - `palier` : `haut`, `moyen` ou `bas` pour imposer un palier de rendu.
  *
  * N'est construit qu'avec `PUZZLOTOM_BANC=1` : la page ne part jamais en ligne.
  */
@@ -30,7 +31,9 @@ import {
 
 import '@tombp/arcade/arcade.css';
 import './styles.css';
+import './chambre.css';
 
+import { qualite, type Choix } from './lib/qualite/index.js';
 import { useStore } from './lib/store.js';
 import { Table } from './screens/Table.js';
 
@@ -39,6 +42,11 @@ const n = Number(params.get('n') ?? '500');
 const poses = Number(params.get('poses') ?? '0.25');
 const mains = Number(params.get('mains') ?? '2');
 const fin = params.get('fin') === '1';
+/** `palier=haut|moyen|bas` impose un palier ; sans lui, l'automatique du jeu. */
+const palier = params.get('palier') as Choix | null;
+
+qualite({ estCalme: () => document.querySelector('.piece--lifted') === null }).demarrer();
+qualite().choisir(palier ?? 'auto');
 
 /** Une photo fabriquée : un ciel, des collines, un lac, assez de détail pour se repérer. */
 function photo(): string {
