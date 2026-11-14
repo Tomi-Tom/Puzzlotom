@@ -1,35 +1,50 @@
 /**
- * L'accueil : choisir une image, un nombre de pièces, et ouvrir la table.
+ * L'accueil : le labo à 22 h, et la photo du joueur qui se révèle dans le bac.
  *
- * L'image se choisit **avant** de créer la table, et c'est délibéré : c'est la
- * décision qui donne envie de jouer. Demander un pseudo, puis un code, puis un
- * réglage, et seulement ensuite « choisissez une photo » ferait passer le seul
- * moment plaisant en dernier.
+ * L'image reste la décision qui donne envie de jouer, et c'est elle qui prend
+ * la place : le bac est au centre du plan de travail, sous la lampe, et c'est
+ * tout le bac qui sert à choisir. Le reste est rangé à droite, sous
+ * l'enseigne, dans l'ordre où on le règle : le nom sur un ruban de masquage,
+ * le nombre de pièces sur la minuterie, puis « Ouvrir la table ». La planche
+ * contact, sous le bac, garde les photos déjà choisies pendant la visite.
  *
- * Le glisser-déposer et le collage sont acceptés au même titre que le bouton :
- * une image qu'on veut mettre en puzzle est presque toujours déjà dans le
+ * Le glisser-déposer et le collage sont acceptés partout sur la page : une
+ * image qu'on veut mettre en puzzle est presque toujours déjà dans le
  * presse-papier ou sous la souris.
  */
 
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 
-import { DEFAULT_OPTIONS, PIECE_COUNTS, gridFor, type PuzzleOptions } from '@puzzlotom/engine';
+import { DEFAULT_OPTIONS, gridFor, type PuzzleOptions } from '@puzzlotom/engine';
 
 import { BoutonSon, LienArcade } from '@tombp/arcade';
 
 import { Signature } from '../components/Signature.js';
+import { Bac } from '../decor/Bac.js';
+import { Enseigne } from '../decor/Labo.js';
+import { Minuterie } from '../decor/Minuterie.js';
 import { createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 import { humanBytes, prepareImage, type PreparedImage } from '../lib/image.js';
 import { useStore } from '../lib/store.js';
 
+/**
+ * La planche contact de la visite : les photos déjà choisies, la plus récente
+ * en premier. En mémoire seulement — une photo ne quitte jamais l'appareil
+ * sans qu'on ouvre une table, et elle ne s'écrit pas non plus sur le disque.
+ */
+const planche: Array<{ id: number; image: PreparedImage }> = [];
+const CASES = 4;
+let tirages = 0;
+
 export function Home({ initialCode }: { initialCode: string }): JSX.Element {
   const pushNotice = useStore((state) => state.pushNotice);
   const [name, setName] = useState(() => loadName());
   const [code, setCode] = useState(initialCode);
+  // Arrivé par un lien d'invitation, on rejoint ; sinon on ouvre sa table.
   const [mode, setMode] = useState<'create' | 'join'>(initialCode === '' ? 'create' : 'join');
   const [options, setOptions] = useState<PuzzleOptions>(DEFAULT_OPTIONS);
-  const [picture, setPicture] = useState<PreparedImage | null>(null);
+  const [picture, setPicture] = useState<PreparedImage | null>(() => planche[0]?.image ?? null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -38,7 +53,12 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
       if (!file) return;
       setBusy(true);
       try {
-        setPicture(await prepareImage(file));
+        const prepared = await prepareImage(file);
+        tirages += 1;
+        planche.unshift({ id: tirages, image: prepared });
+        planche.splice(CASES - 1);
+        setPicture(prepared);
+        setMode('create');
       } catch (error) {
         pushNotice(error instanceof Error ? error.message : 'Image refusée', 'error');
       } finally {
@@ -48,7 +68,7 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
     [pushNotice],
   );
 
-  // Coller une image : le geste le plus court quand elle vient d'une capture.
+  // Coller une image, ou la déposer n'importe où sur la page.
   useEffect(() => {
     const onPaste = (event: ClipboardEvent): void => {
       const item = [...(event.clipboardData?.items ?? [])].find((entry) =>
@@ -56,19 +76,34 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
       );
       if (item) void take(item.getAsFile());
     };
+    const onOver = (event: DragEvent): void => {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
+    };
+    const onDrop = (event: DragEvent): void => {
+      const file = event.dataTransfer?.files[0];
+      if (file === undefined) return;
+      event.preventDefault();
+      void take(file);
+    };
     window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('paste', onPaste);
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('drop', onDrop);
+    };
   }, [take]);
 
   const grid = picture === null ? null : gridFor(options.pieces, picture.ratio);
   const realCount = grid === null ? options.pieces : grid.cols * grid.rows;
 
-  const go = async (): Promise<void> => {
+  const go = async (as: 'create' | 'join'): Promise<void> => {
     if (busy) return;
     setBusy(true);
-    if (mode === 'create') {
+    if (as === 'create') {
       if (picture === null) {
-        pushNotice('Choisissez d’abord une image', 'error');
+        pushNotice('Choisissez d’abord une photo', 'error');
         setBusy(false);
         return;
       }
@@ -83,174 +118,174 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
     setBusy(false);
   };
 
-  return (
-    <div className="page">
-      <main className="sheet">
-        <header className="home-head">
-          <div className="row home-head-bar">
-            <LienArcade id="TBP-008" />
-            <Signature />
-            {/* Le son à droite, le retour à gauche : la règle de placement du
-                cadre commun, la même sur l'accueil et sur la table. */}
-            <BoutonSon />
-          </div>
-          <h1 className="title">Puzzlotom</h1>
-          <p className="lede">
-            Votre image, découpée en pièces, à reconstituer seul ou à plusieurs sur la même
-            table. Personne ne voit la photo avant vous : elle part de votre écran vers ceux
-            que vous invitez, et nulle part ailleurs.
-          </p>
-        </header>
+  const choisir = (): void => fileRef.current?.click();
 
-        <section className="card">
-          <div className="tabs" role="tablist">
-            {(['create', 'join'] as const).map((id) => (
+  return (
+    <div className="page page--accueil">
+      <header className="labo-barre">
+        <LienArcade id="TBP-008" />
+        <Signature />
+        {/* Le son à droite, le retour à gauche : la règle de placement du
+            cadre commun, la même sur l'accueil et sur la table. */}
+        <BoutonSon />
+      </header>
+
+      <Enseigne sousTitre="Labo occupé, on fait un puzzle" />
+
+      <main className="accueil">
+        <section
+          className={`accueil-bac drop${picture === null ? '' : ' drop--filled'}`}
+          aria-label="Votre photo"
+        >
+          <Bac image={picture?.data ?? null} legende="Révélateur, 20 °C">
+            <button type="button" className="drop-cta" onClick={choisir}>
+              {/*
+                « Cliquez » ne veut rien dire sur un téléphone, et ni le dépôt
+                ni le collage n'y existent : on dit l'action commune d'abord,
+                et le reste comme un supplément.
+              */}
+              <span className="drop-text">Choisir une image</span>
+              <span className="drop-hint">
+                Depuis votre photothèque, votre appareil photo ou vos fichiers.
+              </span>
+            </button>
+          </Bac>
+          {picture !== null && (
+            <p className="tirage-legende">
+              <b>{picture.name}</b> · {picture.width} × {picture.height} ·{' '}
+              {humanBytes(picture.bytes)}
+            </p>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            tabIndex={-1}
+            onChange={(event) => void take(event.target.files?.[0])}
+          />
+        </section>
+
+        <div className="planche">
+          <div className="film" role="group" aria-label="Planche contact : vos photos">
+            {planche.map(({ id, image }) => (
               <button
                 key={id}
                 type="button"
-                role="tab"
-                aria-selected={mode === id}
-                className={`tab${mode === id ? ' tab--on' : ''}`}
-                onClick={() => setMode(id)}
+                className="film-case"
+                aria-pressed={image === picture}
+                aria-label={`Reprendre ${image.name}`}
+                onClick={() => {
+                  setPicture(image);
+                  setMode('create');
+                }}
               >
-                {id === 'create' ? 'Nouvelle table' : 'Rejoindre'}
+                <img src={image.data} alt="" />
+                <span className="film-num">{String(11 + id)}A</span>
               </button>
             ))}
+            <button type="button" className="film-case film-case--vide" onClick={choisir}>
+              Votre photo…
+            </button>
+          </div>
+          <p className="planche-note">
+            Ou glissez-la n’importe où, ou collez-la. JPEG, PNG, WebP ou AVIF. Elle est
+            réduite sur votre appareil, sans ses données de prise de vue — dont le lieu —, et
+            ne part que vers ceux que vous invitez.
+          </p>
+        </div>
+
+        <div className="accueil-colonne">
+          <label className="ruban">
+            <small>Tirage de</small>
+            <input
+              aria-label="Votre pseudo"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="votre nom"
+              maxLength={16}
+              autoComplete="nickname"
+            />
+          </label>
+
+          <div className="minuterie">
+            <Minuterie
+              valeur={options.pieces}
+              onChange={(pieces) => setOptions((current) => ({ ...current, pieces }))}
+            />
+            <div className="minuterie-dit">
+              {grid === null ? (
+                <p>
+                  <b>{options.pieces} pièces</b>, ajustées au format de la photo pour qu’elles
+                  restent carrées.
+                </p>
+              ) : (
+                <p>
+                  Sur votre photo : <b>{grid.cols} × {grid.rows}</b>, soit{' '}
+                  <b>{realCount} pièces</b>.
+                </p>
+              )}
+            </div>
           </div>
 
-          {mode === 'join' ? (
-            <>
-              <label className="field">
-                <span className="field-label">Votre pseudo</span>
-                <input
-                  className="input"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="Tom"
-                  maxLength={16}
-                />
+          <div className="actions">
+            {mode === 'create' ? (
+              <button
+                type="button"
+                className="btn btn--primary ouvrir"
+                onClick={() => void go('create')}
+                disabled={busy}
+              >
+                {busy ? 'Un instant…' : 'Ouvrir la table'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--primary ouvrir"
+                onClick={() => void go('join')}
+                disabled={busy || code.length !== 4}
+              >
+                {busy ? 'Un instant…' : 'Rejoindre la table'}
+              </button>
+            )}
+            <div className="boite-code">
+              <label htmlFor="code-table">
+                {mode === 'join' ? 'Code de la table' : 'Rejoindre une table'}
               </label>
-
-              <label className="field">
-                <span className="field-label">Code de la table</span>
+              <div className="boite-code-ligne">
                 <input
-                  className="input input--code"
+                  id="code-table"
+                  className="input--code"
                   value={code}
-                  onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
-                  placeholder="ABCD"
+                  onChange={(event) => {
+                    setCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4));
+                  }}
+                  placeholder="CODE"
                   maxLength={4}
+                  autoComplete="off"
+                  spellCheck={false}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') void go();
+                    if (event.key === 'Enter' && code.length === 4) void go('join');
                   }}
                 />
-              </label>
-            </>
-          ) : (
-            <>
-              <div
-                className={`drop${picture === null ? '' : ' drop--filled'}`}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  void take(event.dataTransfer.files[0]);
-                }}
-                onClick={() => fileRef.current?.click()}
-              >
-                {picture === null ? (
-                  <>
-                    <span className="drop-icon" aria-hidden="true">🖼</span>
-                    {/*
-                      « Cliquez » ne veut rien dire sur un téléphone, et ni le
-                      dépôt ni le collage n'y existent : le seul geste possible
-                      y est celui qu'on nomme en premier. On dit donc l'action
-                      commune d'abord, et le reste comme un supplément.
-                    */}
-                    <span className="drop-text">Choisir une image</span>
-                    <span className="drop-hint">
-                      Depuis votre photothèque, votre appareil photo ou vos fichiers. Sur
-                      ordinateur, vous pouvez aussi la déposer ici ou la coller. JPEG, PNG, WebP
-                      ou AVIF. Elle est réduite sur votre appareil avant d’être envoyée, et ses
-                      données de prise de vue — dont le lieu — sont retirées au passage.
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <img className="drop-preview" src={picture.data} alt="Aperçu de votre image" />
-                    <span className="drop-text">{picture.name}</span>
-                    <span className="drop-hint">
-                      {picture.width} × {picture.height} · {humanBytes(picture.bytes)} · appuyez
-                      pour changer
-                    </span>
-                  </>
+                {mode === 'create' && (
+                  <button
+                    type="button"
+                    disabled={busy || code.length !== 4}
+                    onClick={() => void go('join')}
+                  >
+                    Entrer
+                  </button>
                 )}
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(event) => void take(event.target.files?.[0])}
-                />
               </div>
-
-              {/*
-                Tant qu'aucune image n'est choisie, il n'y a rien d'autre à
-                décider : le dépôt prend l'écran, et le bouton reste juste en
-                dessous. Le pseudo et le nombre de pièces ne descendent la page
-                qu'une fois la seule décision qui compte prise.
-              */}
-              {picture !== null && (
-                <>
-                  <label className="field">
-                    <span className="field-label">Votre pseudo</span>
-                    <input
-                      className="input"
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      placeholder="Tom"
-                      maxLength={16}
-                    />
-                  </label>
-
-                  <div className="field">
-                    <span className="field-label">Nombre de pièces</span>
-                    <div className="chips">
-                      {PIECE_COUNTS.map((count) => (
-                        <button
-                          key={count}
-                          type="button"
-                          className={`chip${options.pieces === count ? ' chip--on' : ''}`}
-                          onClick={() => setOptions((current) => ({ ...current, pieces: count }))}
-                        >
-                          {count}
-                        </button>
-                      ))}
-                    </div>
-                    {grid !== null && (
-                      <p className="hint">
-                        Sur votre image : {grid.cols} × {grid.rows}, soit{' '}
-                        <strong>{realCount} pièces</strong>. Le compte s’ajuste au format pour
-                        que les pièces restent carrées.
-                      </p>
-                    )}
-                  </div>
-                </>
-              )}
-            </>
+            </div>
+          </div>
+          {mode === 'join' && (
+            <button type="button" className="lien-discret" onClick={() => setMode('create')}>
+              Ou ouvrir votre propre table
+            </button>
           )}
-
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => void go()}
-            disabled={busy || (mode === 'join' && code.length !== 4)}
-          >
-            {busy
-              ? 'Un instant…'
-              : mode === 'create'
-                ? 'Ouvrir la table'
-                : 'Rejoindre la table'}
-          </button>
-        </section>
+        </div>
       </main>
     </div>
   );

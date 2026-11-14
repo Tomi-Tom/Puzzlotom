@@ -14,11 +14,9 @@ import { Home } from './Home.js';
  * formats se vérifie à la tâche 6.3, avec un vrai moteur de rendu.
  */
 describe('l’accueil', () => {
-  it('ne demande le pseudo et le nombre de pièces qu’une fois l’image choisie', () => {
+  it('invite d’abord à choisir une image, dans le bac', () => {
     render(<Home initialCode="" />);
     expect(screen.getByText('Choisir une image')).toBeInTheDocument();
-    expect(screen.queryByText('Votre pseudo')).not.toBeInTheDocument();
-    expect(screen.queryByText('Nombre de pièces')).not.toBeInTheDocument();
   });
 
   it('pose le dépôt d’image avant le bouton principal', () => {
@@ -28,11 +26,12 @@ describe('l’accueil', () => {
     expect(drop.compareDocumentPosition(bouton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('redemande le pseudo dès qu’on passe à « Rejoindre »', async () => {
+  it('arrivé par une invitation, propose de rejoindre avec pseudo et code', async () => {
     const user = userEvent.setup();
-    render(<Home initialCode="" />);
-    await user.click(screen.getByRole('tab', { name: 'Rejoindre' }));
-    expect(screen.getByText('Votre pseudo')).toBeInTheDocument();
+    render(<Home initialCode="ABCD" />);
+    expect(screen.getByLabelText('Votre pseudo')).toBeInTheDocument();
     expect(screen.getByText('Code de la table')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /ouvrir votre propre table/i }));
+    expect(screen.getByRole('button', { name: /ouvrir la table/i })).toBeInTheDocument();
   });
 });

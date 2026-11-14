@@ -7,33 +7,43 @@
  * centième pièce.
  */
 
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 
 import type { GameView, RoomView } from '@puzzlotom/engine';
 
 import { BoutonSon, EcranFin, LienArcade } from '@tombp/arcade';
 
 import { Board } from '../components/Board.js';
+import { Tirage, useNegatif } from '../components/Tirage.js';
 import { leaveTable, replayTable } from '../lib/actions.js';
 import { loadImage } from '../lib/image.js';
+import { useQualite } from '../lib/qualite/index.js';
 import { useStore } from '../lib/store.js';
 import { formatDuration, nextPieceCount, summarize } from '../lib/summary.js';
+
+/**
+ * Le temps de la séquence finale avant l'écran de fin : l'éclair, la
+ * pellicule qui entre, puis le passage au positif. Voir `Tirage.tsx`.
+ */
+const DUREE_FINAL_MS = 2700;
 
 export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.Element {
   const image = useStore((state) => state.image);
   const setImage = useStore((state) => state.setImage);
   const playerId = useStore((state) => state.playerId);
+  const { mouvement } = useQualite();
   /**
    * Geste 7 — le couvercle.
    *
-   * L'aperçu était une surimpression plein écran : on la regardait, on la
-   * fermait, on avait déjà oublié. Le couvercle de la boîte glisse depuis le
-   * bas et sait rester **entrouvert** — une bande de l'image en bas de
-   * l'écran, consultable d'un coup d'œil pendant qu'on joue, sans rien fermer.
+   * Au téléphone, le couvercle de la boîte glisse depuis le bas et sait rester
+   * **entrouvert** — une bande de l'image en bas de l'écran, consultable d'un
+   * coup d'œil pendant qu'on joue. Sur un grand écran, la boîte est posée en
+   * bas à gauche de la table lumineuse, sa photo collée sur le couvercle : on
+   * la soulève d'un clic pour la voir en grand.
    *
    * Un appui l'ouvre en grand, le suivant le laisse entrouvert, le troisième
-   * le referme. À la souris, le survol l'ouvre et le retrait le referme, comme
-   * l'ancien aperçu — au doigt, où le survol *colle*, seul l'appui compte.
+   * le referme. À la souris, le survol du bouton l'ouvre et le retrait le
+   * referme — au doigt, où le survol *colle*, seul l'appui compte.
    */
   const [lid, setLid] = useState<'closed' | 'open' | 'ajar'>('closed');
 
@@ -50,46 +60,85 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
     };
   }, [room.image, setImage]);
 
-  const percent = game.total === 0 ? 0 : Math.round((game.done / game.total) * 100);
+  // Le négatif du final se prépare dès maintenant, pendant un temps mort.
+  const negatif = useNegatif(room.image);
+
   const summary = summarize(room, game);
   const solved = game.finishedAt !== null;
   const isHost = room.players.find((player) => player.id === playerId)?.isHost === true;
 
+  /*
+   * Le final ne se joue qu'en direct : une table déjà finie à l'ouverture
+   * (reconnexion, rechargement) montre directement l'état final et l'écran de
+   * fin. Pareil en mouvement réduit.
+   */
+  const finiAuMontage = useRef(solved);
+  const [finVisible, setFinVisible] = useState(solved);
+  const enDirect = solved && !finiAuMontage.current && mouvement !== 'reduit';
+  useEffect(() => {
+    if (!solved) {
+      finiAuMontage.current = false;
+      setFinVisible(false);
+      return;
+    }
+    if (!enDirect) {
+      setFinVisible(true);
+      return;
+    }
+    const minuteur = window.setTimeout(() => setFinVisible(true), DUREE_FINAL_MS);
+    return () => window.clearTimeout(minuteur);
+  }, [solved, enDirect]);
+
   return (
-    <div className="table">
+    <div className={`table${solved ? ' table--finie' : ''}`}>
       <header className="table-bar">
-        <div className="row">
+        <div className="row table-bar-gauche">
           {/* En haut à gauche, comme dans toute la collection : c'est la
               règle de placement du cadre commun. */}
           <LienArcade id="TBP-008" />
-          <span className="code code--small">{room.code}</span>
-          <span className="progress">
-            <span className="progress-fill" style={{ width: `${String(percent)}%` }} />
+          {/*
+            La minuterie de labo : le temps qui court et les pièces posées,
+            en chiffres rouges. Au téléphone, elle redevient une barre
+            d'avancement compacte.
+          */}
+          <div className="progress minuterie-led" role="group" aria-label="Avancement">
+            <span className="progress-fill" style={{ width: `${String(game.total === 0 ? 0 : Math.round((game.done / game.total) * 100))}%` }} />
+            <Chrono depuis={game.startedAt} jusqua={game.finishedAt} />
             <span className="progress-text">
               {game.done} / {game.total}
             </span>
-          </span>
+            <span className="code code--small" title="Code de la table">
+              {room.code}
+            </span>
+          </div>
         </div>
 
-        <div className="row">
+        <div className="row table-bar-droite">
+          {/* Le fil à sécher : une étiquette par joueur, pincée, avec son
+              compte de pièces. La couleur du bord est celle de ses gants. */}
           <ul className="who">
             {room.players.map((player) => (
-              <li key={player.id} title={`${player.name} · ${String(player.placed)} pièces`}>
+              <li
+                key={player.id}
+                title={`${player.name} · ${String(player.placed)} pièces`}
+                style={{ ['--c' as string]: player.color }}
+              >
                 <span className="dot" style={{ background: player.color }} aria-hidden="true" />
                 <span className="who-name">{player.name}</span>
+                <span className="who-compte">
+                  {player.placed} {player.placed > 1 ? 'pièces' : 'pièce'}
+                </span>
               </li>
             ))}
           </ul>
           {room.options.preview && room.image !== null && (
             <button
               type="button"
-              className="btn btn--ghost btn--small"
+              className="btn btn--ghost btn--small voir-image"
               /*
                * Au doigt, un tap émet `mouseenter` *puis* `click` : le survol
-               * ouvrait l'aperçu et le clic le refermait aussitôt, si bien que
-               * le bouton ne faisait rien du tout sur téléphone. On réserve
-               * donc l'ouverture au survol aux pointeurs qui savent survoler,
-               * et le tap redevient une bascule franche.
+               * ouvrait l'aperçu et le clic le refermait aussitôt. On réserve
+               * donc l'ouverture au survol aux pointeurs qui savent survoler.
                */
               onPointerEnter={(event) => {
                 if (event.pointerType === 'mouse') setLid('open');
@@ -109,30 +158,50 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
           <button type="button" className="btn btn--ghost btn--small" onClick={() => void leaveTable()}>
             Quitter
           </button>
-          {/*
-            En haut à droite, en bout de la rangée de droite : c'est la place
-            que le paquet réserve au son dans les onze jeux. Il est autonome —
-            il pose lui-même l'amorce audio sur le premier geste — et il n'y a
-            encore rien à couper : les bruitages arrivent à la tâche 5.16.
-          */}
+          {/* En haut à droite : la place que le paquet réserve au son. */}
           <BoutonSon />
         </div>
       </header>
 
-      {image === null ? (
-        <p className="waiting">Préparation de l’image…</p>
-      ) : (
-        <Board room={room} game={game} />
+      <div className="table-lumineuse">
+        {image === null ? (
+          <p className="waiting">Préparation de l’image…</p>
+        ) : (
+          <Board room={room} game={game} />
+        )}
+      </div>
+
+      {room.image !== null && (
+        <button
+          type="button"
+          data-testid="board-lid"
+          className={`board-lid board-lid--${lid}`}
+          aria-label="La boîte : soulever le couvercle pour la photo en grand"
+          aria-expanded={lid === 'open'}
+          onClick={() => setLid((current) => (current === 'open' ? 'ajar' : 'open'))}
+        >
+          <span className="boite-etiquette" aria-hidden="true">
+            <b>Papier baryté brillant</b>
+            <span>
+              18 × 24, {game.total} feuilles
+            </span>
+          </span>
+          <span className="boite-photo">
+            <img src={room.image} alt="L’image complète" />
+          </span>
+          <span className="boite-aide" aria-hidden="true">
+            Le couvercle : cliquer pour le lever
+          </span>
+        </button>
       )}
 
       {room.image !== null && (
-        <div
-          data-testid="board-lid"
-          className={`board-lid board-lid--${lid}`}
-          onClick={() => setLid((current) => (current === 'open' ? 'ajar' : 'open'))}
-        >
-          <img src={room.image} alt="L’image complète" />
-        </div>
+        <Tirage
+          image={room.image}
+          negatif={negatif}
+          etat={!solved ? 'attente' : enDirect ? 'joue' : 'fini'}
+          pieces={game.total}
+        />
       )}
 
       {/*
@@ -146,7 +215,7 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
         puzzle — on connaît l'image. Les deux rejeux qui en ont un sont propres
         au jeu et vivent dans le contenu libre, sous les trois lignes.
       */}
-      {solved && (
+      {solved && finVisible && (
         <EcranFin
           id="TBP-008"
           verdict="TERMINÉ"
@@ -199,5 +268,32 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
         </EcranFin>
       )}
     </div>
+  );
+}
+
+/**
+ * Le temps qui court, sur l'afficheur de la minuterie.
+ *
+ * Un composant à part pour que la seconde qui passe ne rerende que lui, et
+ * jamais le plateau. Le départ vient du serveur : une horloge locale en
+ * avance ou en retard ne doit pas afficher un temps négatif.
+ */
+function Chrono({ depuis, jusqua }: { depuis: number; jusqua: number | null }): JSX.Element {
+  const [maintenant, setMaintenant] = useState(() => Date.now());
+  useEffect(() => {
+    if (jusqua !== null) return;
+    const minuteur = window.setInterval(() => setMaintenant(Date.now()), 1000);
+    return () => window.clearInterval(minuteur);
+  }, [jusqua]);
+  const ms = Math.max(0, (jusqua ?? maintenant) - depuis);
+  const s = Math.floor(ms / 1000);
+  const texte =
+    s >= 3600
+      ? `${String(Math.floor(s / 3600))}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`
+      : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  return (
+    <span className="led-temps" aria-label={`Temps écoulé : ${formatDuration(ms)}`}>
+      {texte}
+    </span>
   );
 }

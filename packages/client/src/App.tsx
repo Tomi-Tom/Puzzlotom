@@ -12,6 +12,7 @@ import { useEffect, type JSX } from 'react';
 import type { DragPayload, SyncPayload } from '@puzzlotom/engine';
 
 import { entree, sortie } from './audio/bruitages.js';
+import { Labo } from './decor/Labo.js';
 import { joinTable } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { useRoute } from './lib/router.js';
@@ -98,8 +99,13 @@ export default function App(): JSX.Element {
       <Table room={room} game={game} />
     );
 
+  const ecran = room === null ? 'accueil' : room.status === 'lobby' || game === null ? 'salon' : 'table';
+
   return (
     <>
+      {/* Le labo, monté une fois pour toute la visite : il ne bouge pas d'un
+          écran à l'autre (`decor/Labo.tsx`). */}
+      <Labo ecran={ecran} />
       {screen}
 
       {/* Rien à signaler tant qu'on n'est à aucune table : une alerte de

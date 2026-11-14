@@ -1,5 +1,11 @@
 /**
- * Le salon : on attend, on regarde l'image, on lance.
+ * Le salon : la photo dans le bac, le code au mur, les étiquettes au fil.
+ *
+ * Le salon est le même labo que l'accueil, et rien n'y change de place : le
+ * bac au centre avec la photo de l'hôte, l'enseigne sous la lampe, le réglage
+ * à droite. Ce qui s'ajoute, c'est le code de la table, en gros, et les
+ * étiquettes de ceux qui arrivent, pincées au fil comme les tirages qui
+ * sèchent.
  *
  * Un puzzle se joue très bien seul : le bouton de départ n'attend donc personne.
  * C'est la différence avec les jeux de cartes de la maison, où il faut être
@@ -8,10 +14,13 @@
 
 import { useEffect, useState, type JSX } from 'react';
 
-import { PIECE_COUNTS, gridFor, type RoomView } from '@puzzlotom/engine';
+import { gridFor, type RoomView } from '@puzzlotom/engine';
 
-import { LienArcade } from '@tombp/arcade';
+import { BoutonSon, LienArcade } from '@tombp/arcade';
 
+import { Bac } from '../decor/Bac.js';
+import { Enseigne } from '../decor/Labo.js';
+import { Minuterie } from '../decor/Minuterie.js';
 import { leaveTable, sendImage, startGame, updateOptions } from '../lib/actions.js';
 import { prepareImage } from '../lib/image.js';
 import { invitationLink } from '../lib/router.js';
@@ -33,10 +42,6 @@ export function Lobby({ room }: { room: RoomView }): JSX.Element {
    *
    * Le carré est la valeur de départ : tant que l'image n'est pas décodée,
    * mieux vaut le cas neutre que le format le plus courant.
-   *
-   * Le décodage est un second passage sur une image déjà en mémoire du
-   * navigateur (le `<img>` du salon la montre juste à côté) : aucun transfert
-   * réseau de plus.
    */
   const [ratio, setRatio] = useState(1);
   useEffect(() => {
@@ -76,122 +81,130 @@ export function Lobby({ room }: { room: RoomView }): JSX.Element {
   };
 
   return (
-    <div className="page">
-      <main className="sheet">
-        <header className="lobby-head">
-          <div>
-            <p className="eyebrow">Code de la table</p>
-            <button type="button" className="code" onClick={() => void copy()}>
-              {room.code}
-            </button>
-            <p className="hint">Touchez le code pour copier le lien d’invitation</p>
-          </div>
-          <div className="row">
-            <LienArcade id="TBP-008" />
-            <button type="button" className="btn btn--ghost btn--small" onClick={() => void leaveTable()}>
-              Quitter
-            </button>
-          </div>
-        </header>
+    <div className="page page--salon">
+      <header className="labo-barre">
+        <LienArcade id="TBP-008" />
+        <button type="button" className="btn btn--ghost btn--small" onClick={() => void leaveTable()}>
+          Quitter
+        </button>
+        <BoutonSon />
+      </header>
 
-        <section className="card">
-          <h2 className="card-title">L’image</h2>
-          {room.image === null ? (
-            isHost ? (
+      <Enseigne sousTitre="Labo occupé, ne pas ouvrir la porte" />
+
+      <main className="accueil salon">
+        <section className="accueil-bac" aria-label="L’image">
+          <Bac
+            image={room.image}
+            legende={room.image === null ? 'Révélateur, 20 °C' : (room.imageName ?? 'Tirage')}
+            alt="L’image du puzzle"
+            className="lobby-preview"
+          >
+            {isHost ? (
               /*
                 Le cul-de-sac du salon : « revenez à l'accueil pour en choisir
                 une », alors que la seule sortie détruisait la table et
                 dispersait les joueurs déjà arrivés. L'hôte dépose son image
-                ici, sur le même chemin que l'accueil — `prepareImage` la
-                réduit et la débarrasse de ses données de prise de vue, puis
-                `sendImage` l'envoie.
+                ici, dans le bac, sur le même chemin que l'accueil.
               */
-              <label className="field">
-                <span className="field-label">Choisir une image</span>
+              <label className="drop-cta">
+                <span className="drop-text">Choisir une image</span>
+                <span className="drop-hint">
+                  Réduite sur votre appareil, sans ses données de prise de vue.
+                </span>
                 <input
                   type="file"
                   accept="image/*"
-                  className="input"
+                  className="sr-only"
+                  aria-label="Choisir une image"
                   onChange={(event) => void take(event.target.files?.[0])}
                 />
-                <span className="hint">
-                  Elle est réduite sur votre appareil avant d’être envoyée, et ses données de
-                  prise de vue — dont le lieu — sont retirées au passage.
-                </span>
               </label>
             ) : (
-              <p className="hint">L’hôte n’a pas encore choisi d’image.</p>
-            )
-          ) : (
-            <>
-              <img className="lobby-preview" src={room.image} alt="L’image du puzzle" />
-              <p className="hint">{room.imageName}</p>
-            </>
-          )}
-        </section>
-
-        <section className="card">
-          <h2 className="card-title">Les pièces</h2>
-          <div className="chips">
-            {PIECE_COUNTS.map((count) => (
-              <button
-                key={count}
-                type="button"
-                disabled={!isHost}
-                className={`chip${room.options.pieces === count ? ' chip--on' : ''}`}
-                onClick={() => void updateOptions({ pieces: count })}
-              >
-                {count}
-              </button>
-            ))}
-          </div>
-          <p className="hint">
-            {room.image === null ? (
-              <>Soit {grid.cols} × {grid.rows} sur une image carrée. </>
-            ) : (
-              <>
-                Sur votre image : {grid.cols} × {grid.rows}, soit{' '}
-                <strong>{realCount} pièces</strong>. Le compte s’ajuste au format pour que les
-                pièces restent carrées.{' '}
-              </>
+              <p className="drop-cta">
+                <span className="drop-text">La feuille est encore vierge</span>
+                <span className="drop-hint">L’hôte n’a pas encore choisi d’image.</span>
+              </p>
             )}
-            {isHost ? '' : 'Fixé par l’hôte.'}
-          </p>
+          </Bac>
         </section>
 
-        <section className="card">
-          <h2 className="card-title">À la table</h2>
+        <div className="accueil-colonne">
+          <div className="plaque-code">
+            <p className="plaque-code-titre">Code de la table</p>
+            <button
+              type="button"
+              className="code"
+              onClick={() => void copy()}
+              aria-label={`Code ${room.code} : copier le lien d’invitation`}
+            >
+              {room.code}
+            </button>
+            <p className="plaque-code-aide">Touchez le code pour copier le lien d’invitation</p>
+          </div>
+
+          <div className="minuterie">
+            <Minuterie
+              valeur={room.options.pieces}
+              disabled={!isHost}
+              onChange={(pieces) => void updateOptions({ pieces })}
+            />
+            <div className="minuterie-dit">
+              {room.image === null ? (
+                <p>
+                  Soit <b>{grid.cols} × {grid.rows}</b> sur une image carrée.
+                </p>
+              ) : (
+                <p>
+                  Sur cette photo : <b>{grid.cols} × {grid.rows}</b>, soit{' '}
+                  <b>{realCount} pièces</b>.
+                </p>
+              )}
+              {!isHost && <p className="hint">Fixé par l’hôte.</p>}
+            </div>
+          </div>
+
+          <div className="actions">
+            <button
+              type="button"
+              className="btn btn--primary ouvrir"
+              disabled={!isHost || room.image === null}
+              onClick={() => void startGame()}
+            >
+              {room.image === null
+                ? 'Il faut une image'
+                : isHost
+                  ? 'Découper et commencer'
+                  : 'L’hôte va lancer le puzzle'}
+            </button>
+          </div>
+        </div>
+
+        <section className="fil-joueurs" aria-label="À la table">
           <ul className="players">
             {room.players.map((player) => (
-              <li key={player.id} className="player">
-                <span className="dot" style={{ background: player.color }} aria-hidden="true" />
+              <li
+                key={player.id}
+                className="player etiquette"
+                style={{ ['--c' as string]: player.color }}
+              >
+                <span className="etiquette-pince" aria-hidden="true" />
                 <span className="player-name">
                   {player.name}
                   {player.id === playerId ? ' (vous)' : ''}
                 </span>
-                {player.isHost && <span className="badge">hôte</span>}
-                {!player.connected && <span className="badge badge--away">absent</span>}
+                <span className="etiquette-detail">
+                  {player.isHost ? 'hôte' : 'invité'}
+                  {!player.connected && ' · absent'}
+                </span>
               </li>
             ))}
           </ul>
-          <p className="hint">
+          <p className="fil-note">
             Un puzzle se fait très bien seul. À plusieurs, tout le monde manipule les mêmes
             pièces sur la même table.
           </p>
         </section>
-
-        <button
-          type="button"
-          className="btn btn--primary"
-          disabled={!isHost || room.image === null}
-          onClick={() => void startGame()}
-        >
-          {room.image === null
-            ? 'Il faut une image'
-            : isHost
-              ? 'Découper et commencer'
-              : 'L’hôte va lancer le puzzle'}
-        </button>
       </main>
     </div>
   );

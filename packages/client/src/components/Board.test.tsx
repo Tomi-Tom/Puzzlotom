@@ -73,11 +73,11 @@ describe('geste 6 — la main de l’autre', () => {
     ],
   };
 
-  it('affiche un rond de couleur avec l’initiale du joueur qui glisse une pièce', () => {
+  it('affiche le gant du joueur qui glisse une pièce, avec son nom', () => {
     const { rerender } = render(<Board room={AVEC_ZOE} game={game([makePiece({ heldBy: 'autre' })])} />);
     useStore.getState().ghost(0, 0.3, 0.3, 'autre');
     rerender(<Board room={AVEC_ZOE} game={game([makePiece({ heldBy: 'autre' })])} />);
-    expect(screen.getByText('Z')).toBeInTheDocument();
+    expect(screen.getByText('Zoé')).toBeInTheDocument();
   });
 
   it('ne montre pas de main pour un joueur qui n’est plus à la table', () => {

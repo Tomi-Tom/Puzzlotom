@@ -44,6 +44,7 @@ import { act, drag } from '../lib/actions.js';
 import { BOX, OVER, piecePath } from '../lib/shape.js';
 import { colorOf, useStore } from '../lib/store.js';
 import { computeFitView } from '../lib/viewport.js';
+import { Mains } from './Mains.js';
 
 /** Taille du cadre à l'écran, en pixels, avant zoom. */
 const FRAME_PX = 620;
@@ -100,14 +101,11 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
   const playerId = useStore((state) => state.playerId);
   const nudge = useStore((state) => state.nudge);
   /*
-   * Les fantômes, lus en React cette fois.
-   *
-   * L'abonnement impératif plus bas peint les *pièces* sans passer par React,
-   * pour tenir soixante images par seconde. Les mains, elles, sont quelques
-   * ronds au plus : un rendu React ordinaire suffit, et les deux lectures
-   * coexistent sans se gêner — l'une écrit dans le DOM, l'autre décrit.
+   * Le plateau ne s'abonne **pas** aux fantômes : chaque message `drag` d'un
+   * autre joueur le rerendait en entier, cinq cents pièces vingt fois par
+   * seconde. L'abonnement impératif plus bas peint les pièces, et les gants
+   * ont leur propre composant (`Mains.tsx`).
    */
-  const dragging = useStore((state) => state.dragging);
 
   const surfaceRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
@@ -288,7 +286,10 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
     for (const id of state.ids) {
       const node = nodes.current.get(id);
       if (node !== undefined) {
-        node.style.zIndex = '';
+        // La valeur que React a posée, et non le vide : une pièce sans
+        // `z-index` passait *sous* les pièces posées (z 1) dès qu'on la
+        // lâchait sur le cadre sans qu'elle s'aimante.
+        node.style.zIndex = '10';
         node.classList.remove('piece--lifted');
       }
     }
@@ -366,6 +367,14 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
 
   /* --- Les glissements des autres ---------------------------------------- */
 
+  /** Monte ou repose une pièce tenue par un autre joueur, sans rendu. */
+  const soulever = useCallback((id: number, haut: boolean) => {
+    const node = nodes.current.get(id);
+    if (node === undefined || node.classList.contains('piece--lifted')) return;
+    node.classList.toggle('piece--ailleurs', haut);
+    node.style.zIndex = haut ? '800' : '10';
+  }, []);
+
   useEffect(() => {
     const unsubscribe = useStore.subscribe((state, previous) => {
       if (state.dragging === previous.dragging) return;
@@ -380,7 +389,9 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
         const piece = game.pieces[Number(key)];
         if (piece === undefined) continue;
         for (const entry of game.pieces) {
-          if (entry.group === piece.group) paint(entry, 0, 0);
+          if (entry.group !== piece.group) continue;
+          paint(entry, 0, 0);
+          soulever(entry.id, false);
         }
       }
       for (const [key, ghost] of Object.entries(state.dragging)) {
@@ -392,12 +403,17 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
         const dy = ghost.y - piece.at.y;
         for (const other of ids) {
           const entry = game.pieces[other];
-          if (entry !== undefined) paint(entry, dx, dy);
+          if (entry === undefined) continue;
+          paint(entry, dx, dy);
+          // La pièce d'un autre se soulève comme la sienne : ombre longue et
+          // au-dessus des autres, sinon elle glisse *sous* les pièces
+          // qu'elle traverse et le gant tient du vide.
+          soulever(entry.id, true);
         }
       }
     });
     return unsubscribe;
-  }, [game.pieces, paint]);
+  }, [game.pieces, paint, soulever]);
 
   /* --- Le plateau : zoom et déplacement ---------------------------------- */
 
@@ -667,12 +683,27 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
           transform: `translate3d(${String(view.x)}px, ${String(view.y)}px, 0) scale(${String(view.zoom)})`,
         }}
       >
-        {/* Le cadre : là où le puzzle doit se reconstituer. */}
+        {/*
+          Le cadre : un margeur d'agrandisseur. Le fond est le papier où l'on
+          pose le tirage, quadrillé à la taille d'une pièce ; les quatre lames
+          d'aluminium gradué le bordent. Le quadrillage suit la grille réelle,
+          si bien qu'il dit combien de pièces tiennent sur une ligne.
+        */}
         <div
           ref={frameElementRef}
           className="board-frame"
-          style={{ width: frame.w, height: frame.h }}
-        />
+          style={{
+            width: frame.w,
+            height: frame.h,
+            ['--cw' as string]: `${String(cell.w)}px`,
+            ['--ch' as string]: `${String(cell.h)}px`,
+          }}
+        >
+          <span className="lame lame--h lame--haut" aria-hidden="true" />
+          <span className="lame lame--h lame--bas" aria-hidden="true" />
+          <span className="lame lame--v lame--gauche" aria-hidden="true" />
+          <span className="lame lame--v lame--droite" aria-hidden="true" />
+        </div>
 
         {/* Le fantôme, sous tout le reste : on doit voir les pièces par-dessus. */}
         {aid.ghost && source !== '' && (
@@ -758,6 +789,11 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
                 transform: `translate3d(${String(piece.at.x * frame.w - OVER * cell.w)}px, ${String(piece.at.y * frame.h - OVER * cell.h)}px, 0)`,
                 zIndex: piece.placed ? 1 : 10,
                 ['--held-color' as string]: held ? colorOf(room, piece.heldBy) : 'transparent',
+                // La découpe, partagée par la face et par les deux calques
+                // de matière (`::before` l'ombre, `::after` la tranche) :
+                // trois couches à la forme exacte de la pièce, sans un nœud
+                // de plus par pièce.
+                ['--clip' as string]: `url(#clip-${String(piece.id)})`,
               }}
               onPointerDown={(event) => onPointerDown(event, piece)}
             >
@@ -783,6 +819,8 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
             </div>
           );
         })}
+
+        <Mains room={room} frame={frame} cell={cell} />
       </div>
 
       {showIntro && source !== '' && (
@@ -833,37 +871,6 @@ export function Board({ room, game }: { room: RoomView; game: GameView }): JSX.E
             />
           ))}
       </div>
-
-      {/*
-        Geste 6 — la main de l'autre.
-
-        On voyait la pièce d'un autre joueur se déplacer toute seule, sans
-        savoir qui la tenait ni si deux personnes visaient la même case. Le rond
-        de sa couleur, avec son initiale, suit son fantôme : la table redevient
-        une table où l'on voit les mains.
-
-        Aucune donnée nouvelle — `dragging` porte déjà `x`, `y` et `by` depuis
-        la tâche 1.1. C'est un affichage, pas un message de plus sur le fil.
-      */}
-      {Object.entries(dragging).map(([pieceId, fantome]) => {
-        const player = room.players.find((entry) => entry.id === fantome.by);
-        if (player === undefined) return null;
-        return (
-          <div
-            key={pieceId}
-            data-testid={`board-cursor-${pieceId}`}
-            className="board-cursor"
-            style={{
-              left: fantome.x * frame.w,
-              top: fantome.y * frame.h,
-              background: player.color,
-            }}
-            aria-hidden="true"
-          >
-            {player.name.charAt(0).toUpperCase()}
-          </div>
-        );
-      })}
 
       <div className="board-tools">
         {/*
