@@ -1140,6 +1140,12 @@ body {
 /* --- Le téléphone et les petites fenêtres ------------------------------- */
 
 @media not ((min-width: 900px) and (min-height: 540px)) {
+  /* Le décor posé à la scène 16:9 n'a pas sa place sur une page qui défile. */
+  .labo-sechoir,
+  .labo-ampoule {
+    display: none;
+  }
+
   .page--accueil,
   .page--salon {
     min-height: 100dvh;
