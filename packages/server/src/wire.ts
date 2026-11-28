@@ -1,18 +1,10 @@
 /**
  * Le câblage du jeu, indépendant du transport.
  *
- * Le même code sert Socket.IO et le canal natif : il ne connaît de son serveur
- * que trois gestes — écouter les connexions, écouter un évènement, émettre vers
- * une cible. C'est ce qui permet de déplacer le socket dans un Durable Object,
- * où aucune connexion n'est bornée dans le temps et où toutes les tables vivent
- * au même endroit, sans réécrire un seul aiguillage.
- *
- * Les types de Socket.IO sont gardés en **import de type seulement** : effacés
- * à la compilation, donc rien de Socket.IO n'atteint le Worker, et le corps
- * conserve exactement le typage qu'il avait.
+ * Le même code sert le serveur Node de développement et le Durable Object : il
+ * ne connaît de son serveur que trois gestes — écouter les connexions, écouter
+ * un évènement, émettre vers une cible.
  */
-
-import type { Server as IOServer } from 'socket.io';
 
 import {
   type Ack,
@@ -34,7 +26,27 @@ const SWEEP_MS = 30_000;
  */
 const DRAG_BEAT_MS = 50;
 
-export type MinimalIO = IOServer<ClientToServerEvents, ServerToClientEvents>;
+/** Une connexion, telle que ce câblage la voit. */
+export interface WiredSocket {
+  id: string;
+  on<E extends keyof ClientToServerEvents>(event: E, handler: ClientToServerEvents[E]): void;
+  on(event: 'disconnect', handler: () => void): void;
+}
+
+/**
+ * Le serveur, tel que ce câblage le voit : la petite part que la façade
+ * `ChannelIO` implémente. Elle se présente sous ce type par un cast, ses
+ * gestionnaires n'étant pas typés évènement par évènement.
+ */
+export interface MinimalIO {
+  on(event: 'connection', handler: (socket: WiredSocket) => void): void;
+  to(target: string): {
+    emit<E extends keyof ServerToClientEvents>(
+      event: E,
+      ...payload: Parameters<ServerToClientEvents[E]>
+    ): void;
+  };
+}
 
 function fail(message: string, code?: string): Ack<never> {
   return code === undefined ? { ok: false, error: message } : { ok: false, error: message, code };
@@ -194,7 +206,7 @@ export function wireGame(io: MinimalIO): Wired {
           // les siennes sont déjà sous son doigt, et les réécrire les ferait
           // sauter d'une trame de retard.
           if (frame.by !== room.players.find((p) => p.socketId === socketId)?.id) {
-            io.to(socketId).volatile.emit('drag', frame);
+            io.to(socketId).emit('drag', frame);
           }
         }
       }

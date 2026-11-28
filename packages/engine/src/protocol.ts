@@ -19,15 +19,11 @@
 import type { Action, GameEvent, PieceCount, PuzzleOptions } from './types.js';
 import type { GameView } from './views.js';
 
-export const SOCKET_PATH_STANDALONE = '/socket.io';
-export const SOCKET_PATH_FUNCTIONS = '/api/socket';
-
-/** Chemin du canal WebSocket natif, distinct de celui de Socket.IO. */
+/**
+ * Chemin du canal WebSocket natif, le même pour le Worker et le serveur local.
+ * Constant : le client ne configure que l'adresse (`VITE_CHANNEL_URL`).
+ */
 export const CHANNEL_PATH = '/ws';
-
-export function socketPathFor(env: { VERCEL?: string | undefined }): string {
-  return env.VERCEL ? SOCKET_PATH_FUNCTIONS : SOCKET_PATH_STANDALONE;
-}
 
 /** Une table de puzzle : de un à six joueurs. Seul se joue très bien. */
 export const MIN_PLAYERS = 1;

@@ -25,7 +25,8 @@ ailleurs : rien n'est stocké après la partie.
 
 ```
 packages/engine   découpe, groupes, aimantation — pur et testé
-packages/server   Socket.IO, les tables, l'image, les verrous
+packages/server   les tables, l'image, les verrous ; salon local sur `ws`
+packages/worker   le même salon dans un Durable Object (Cloudflare)
 packages/client   React + Vite
 ```
 
@@ -42,7 +43,7 @@ Trois idées portent le jeu :
 
 ```bash
 npm install
-npm run dev      # client sur 5178, serveur sur 3007
+npm run dev      # client sur 5178, salon local sur 3007 (Vite relaie /ws)
 npm test         # moteur, serveur et client
 npm run check    # typecheck, tests, build — le filet avant de pousser
 npm run verify   # une partie complète jouée à deux, aux trois formats

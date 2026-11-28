@@ -1,25 +1,11 @@
 /**
- * Une façade minimale compatible Socket.IO, posée sur le canal natif.
+ * La façade serveur du canal natif : ce que `wire.ts` manipule.
  *
- * ## Pourquoi une façade plutôt qu'un portage
- *
- * Socket.IO ne tourne pas sur un Worker, et c'est la seule chose qui empêche de
- * sortir le socket des fonctions — où une connexion n'est plafonnée que parce
- * qu'elle vit dans une invocation. Mais réécrire l'aiguillage de chaque jeu,
- * c'est cinq occasions de se tromper sur un évènement, un accusé ou un siège.
- *
- * On imite donc la petite part de Socket.IO que ces serveurs utilisent
- * réellement — `io.on('connection')`, `socket.on(event, (payload, ack) => …)`,
- * `io.to(cible).emit(…)` — et le câblage existant est réutilisé **tel quel**.
- * Ce qui n'est pas imité n'existe pas ici : ni salles automatiques, ni
- * espaces de noms, ni repli en long-polling.
- *
- * ## Ce qu'il faut savoir
- *
- * `io.to(x)` accepte indifféremment un identifiant de connexion ou un nom de
- * salle, comme Socket.IO : chaque connexion est membre d'une salle portant son
- * propre identifiant. C'est ce qui permet à `io.to(socketId).emit(…)` de
- * fonctionner sans que l'appelant ait à savoir lequel des deux il tient.
+ * Trois gestes, dans la forme qu'a gardée le câblage — `io.on('connection')`,
+ * `socket.on(event, (payload, ack) => …)`, `io.to(connexion).emit(…)` — et
+ * rien d'autre : ni salles, ni espaces de noms, ni repli en long-polling.
+ * Chaque émission vise une connexion précise ; un message part ou ne part
+ * pas, rien n'est mis en file.
  *
  * La façade ignore le transport sous elle : elle ne connaît que `send` et
  * `close`. C'est ce qui lui permet de servir aussi bien derrière un serveur
@@ -30,10 +16,9 @@ import { randomUUID } from 'node:crypto';
 
 import { decodeClientFrame, encodeFrame, type Ack } from '@puzzlotom/engine';
 
-/** Une cible d'émission, avec le modificateur que Socket.IO propose. */
+/** Une cible d'émission. */
 export interface Emitter {
   emit: (event: string, payload?: unknown) => void;
-  volatile: { emit: (event: string, payload?: unknown) => void };
 }
 
 /** Ce que la façade attend d'une connexion, et rien de plus. */
@@ -58,8 +43,6 @@ export interface ShimSocket {
   handshake: { address: string; headers: Record<string, unknown> };
   on: (event: string, handler: Handler) => void;
   emit: (event: string, payload?: unknown) => void;
-  join: (room: string) => void;
-  leave: (room: string) => void;
   disconnect: () => void;
 }
 
@@ -67,13 +50,11 @@ interface Live {
   transport: ChannelSocket;
   socket: ShimSocket;
   handlers: Map<string, Handler>;
-  rooms: Set<string>;
 }
 
 export class ChannelIO {
   private connection: ((socket: ShimSocket) => void) | null = null;
   private readonly live = new Map<string, Live>();
-  private readonly rooms = new Map<string, Set<string>>();
 
   /** Le seul évènement de serveur qu'on imite. */
   on(event: 'connection', handler: (socket: ShimSocket) => void): void {
@@ -81,28 +62,16 @@ export class ChannelIO {
   }
 
   /**
-   * Une cible d'émission : une connexion, ou une salle.
-   *
-   * On essaie d'abord l'identifiant de connexion, comme Socket.IO, pour que
-   * `io.to(socketId)` marche sans rien savoir de plus.
+   * Une cible d'émission : une connexion. Une cible inconnue n'émet vers
+   * personne — un joueur qui vient de partir, typiquement.
    */
   to(target: string): Emitter {
-    const emit = (event: string, payload?: unknown): void => {
-      const direct = this.live.get(target);
-      if (direct) {
-        this.push(direct, event, payload);
-        return;
-      }
-      for (const id of this.rooms.get(target) ?? []) {
-        const member = this.live.get(id);
-        if (member) this.push(member, event, payload);
-      }
+    return {
+      emit: (event, payload) => {
+        const entry = this.live.get(target);
+        if (entry) this.push(entry, event, payload);
+      },
     };
-    // `volatile` dit à Socket.IO d'abandonner un message plutôt que de le
-    // mettre en file. Ici rien n'est jamais mis en file : un message part ou
-    // ne part pas. Le modificateur existe donc pour que le câblage d'origine
-    // compile et se lise pareil, et il ne change rien.
-    return { emit, volatile: { emit } };
   }
 
   /** Le nombre de connexions ouvertes, pour les sondes de diagnostic. */
@@ -117,8 +86,6 @@ export class ChannelIO {
   ): ChannelSession {
     const id = randomUUID();
     const handlers = new Map<string, Handler>();
-    const rooms = new Set<string>([id]);
-    this.rooms.set(id, new Set([id]));
 
     const socket: ShimSocket = {
       id,
@@ -130,23 +97,13 @@ export class ChannelIO {
         const self = this.live.get(id);
         if (self) this.push(self, event, payload);
       },
-      join: (room) => {
-        rooms.add(room);
-        const set = this.rooms.get(room) ?? new Set<string>();
-        set.add(id);
-        this.rooms.set(room, set);
-      },
-      leave: (room) => {
-        rooms.delete(room);
-        this.dropFromRoom(id, room);
-      },
       disconnect: () => {
         this.detach(id);
         transport.close();
       },
     };
 
-    const entry: Live = { transport, socket, handlers, rooms };
+    const entry: Live = { transport, socket, handlers };
     this.live.set(id, entry);
     this.connection?.(socket);
 
@@ -189,25 +146,17 @@ export class ChannelIO {
     try {
       handler(frame.d as never, reply);
     } catch (error) {
-      // Le câblage d'origine attrapait déjà ses erreurs métier ; ce filet ne
+      // Le câblage attrape déjà ses erreurs métier ; ce filet ne
       // sert qu'à ce qu'une exception imprévue n'abatte pas la connexion.
       console.error('Demande en échec', frame.e, error);
       reply({ ok: false, error: 'Une erreur inattendue est survenue' });
     }
   }
 
-  private dropFromRoom(id: string, room: string): void {
-    const set = this.rooms.get(room);
-    if (!set) return;
-    set.delete(id);
-    if (set.size === 0) this.rooms.delete(room);
-  }
-
   private detach(id: string): void {
     const entry = this.live.get(id);
     if (!entry) return;
     this.live.delete(id);
-    for (const room of entry.rooms) this.dropFromRoom(id, room);
 
     // Prévenu en dernier : le gestionnaire va diffuser aux sièges restants, et
     // cette connexion ne doit plus en faire partie.

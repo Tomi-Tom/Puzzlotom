@@ -73,9 +73,13 @@ défaut. Il ne restait qu'à l'allumer :
 3. `npm run deploy -w @puzzlotom/worker` met le salon en ligne.
 
 Un Durable Object n'a ni plafond d'invocation, ni deuxième mémoire : une table,
-un objet, partout. Hors Vercel et sans `VITE_CHANNEL_URL`, le serveur bascule
-seul sur `/socket.io`, et le client suit — c'est le chemin du développement
-local.
+un objet, partout.
+
+Depuis le 28 novembre 2026, c'est le **seul** chemin réseau : Socket.IO a
+quitté le dépôt. En développement, `npm run dev` lance le client et un salon
+Node local (`packages/server`, paquet `ws`) qui parle exactement le protocole
+du Worker ; Vite relaie `/ws` jusqu'à lui, et le client, sans
+`VITE_CHANNEL_URL`, vise sa propre origine.
 
 ## Ce qui a été fait pour limiter les dégâts en attendant
 

@@ -8,8 +8,8 @@
  * qu'il n'est pas ouvert rend donc « Pas de connexion au serveur » à chaque
  * première table — alors que le serveur va très bien.
  *
- * Socket.IO, que ce canal remplace, garde les émissions sous le coude jusqu'à
- * l'ouverture ; le client tout entier est écrit pour cette promesse-là.
+ * Le canal garde les émissions sous le coude jusqu'à l'ouverture ; le client
+ * tout entier est écrit pour cette promesse-là.
  */
 
 import { describe, expect, it } from 'vitest';

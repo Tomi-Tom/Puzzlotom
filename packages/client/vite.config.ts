@@ -38,8 +38,8 @@ export default defineConfig(
       // `PUZZLOTOM_PORT` laisse deux copies du jeu tourner côte à côte : un
       // serveur par copie, chacune sur son port.
       proxy: {
-        '/socket.io': {
-          target: `http://localhost:${process.env.PUZZLOTOM_PORT ?? '3007'}`,
+        '/ws': {
+          target: `ws://localhost:${process.env.PUZZLOTOM_PORT ?? '3007'}`,
           ws: true,
         },
       },
