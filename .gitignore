@@ -8,3 +8,4 @@ dist
 .shots
 .shots
 dist-banc
+docs/refonte/*.md
