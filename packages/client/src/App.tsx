@@ -61,7 +61,21 @@ export default function App(): JSX.Element {
     const onNotice = (payload: { message: string; tone: 'info' | 'error' }): void => {
       store.pushNotice(payload.message, payload.tone);
     };
-    const onConnect = (): void => store.setConnected(true);
+    /*
+     * Le canal se rouvre tout seul, mais c'est une connexion neuve : le salon
+     * n'y reconnaît personne, et refuse chaque geste sans qu'on sache pourquoi.
+     * Il faut reprendre sa place. Au téléphone c'est l'ordinaire : verrouiller
+     * l'écran ou répondre à un message suffit à couper le fil.
+     */
+    const onConnect = (): void => {
+      const { room: assise, playerId } = useStore.getState();
+      if (assise === null || loadToken(assise.code) === undefined) {
+        store.setConnected(true);
+        return;
+      }
+      const nom = assise.players.find((player) => player.id === playerId)?.name ?? loadName();
+      void joinTable(assise.code, nom).finally(() => store.setConnected(true));
+    };
     const onDisconnect = (): void => store.setConnected(false);
 
     socket.on('sync', onSync);
