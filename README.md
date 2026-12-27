@@ -81,6 +81,9 @@ est réservée 6 s sans nouvelle ; une table vide disparaît après 30 min. Il n
 
 ## L'univers et le téléphone
 
+**Le téléphone a ses propres écrans**, dans `packages/client/src/poche/`.
+L'ordinateur et la tablette gardent les leurs.
+
 « La Chambre noire » : un labo photo en sous-sol, à 22 h, où l'image sort du bac. Polices Instrument
 Serif, IBM Plex Sans Condensed, Nanum Pen Script et Share Tech Mono (Google Fonts).
 
