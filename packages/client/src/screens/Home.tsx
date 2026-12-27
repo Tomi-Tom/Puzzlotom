@@ -27,6 +27,8 @@ import { createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 import { humanBytes, prepareImage, type PreparedImage } from '../lib/image.js';
 import { useStore } from '../lib/store.js';
+import { AccueilPoche } from '../poche/AccueilPoche.js';
+import { usePoche } from '../poche/ecran.js';
 
 /**
  * La planche contact de la visite : les photos déjà choisies, la plus récente
@@ -39,6 +41,7 @@ let tirages = 0;
 
 export function Home({ initialCode }: { initialCode: string }): JSX.Element {
   const pushNotice = useStore((state) => state.pushNotice);
+  const poche = usePoche();
   const [name, setName] = useState(() => loadName());
   const [code, setCode] = useState(initialCode);
   // Arrivé par un lien d'invitation, on rejoint ; sinon on ouvre sa table.
@@ -119,6 +122,32 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
   };
 
   const choisir = (): void => fileRef.current?.click();
+
+  // Le même état, une autre composition : voir `poche/AccueilPoche.tsx`.
+  if (poche !== 'non') {
+    return (
+      <AccueilPoche
+        name={name}
+        onName={setName}
+        code={code}
+        onCode={setCode}
+        mode={mode}
+        onMode={setMode}
+        pieces={options.pieces}
+        onPieces={(pieces) => setOptions((current) => ({ ...current, pieces }))}
+        picture={picture}
+        planche={planche}
+        onPicture={setPicture}
+        grid={grid}
+        busy={busy}
+        onChoisir={choisir}
+        fileRef={fileRef}
+        onFichier={(file) => void take(file)}
+        onOuvrir={() => void go('create')}
+        onRejoindre={() => void go('join')}
+      />
+    );
+  }
 
   return (
     <div className="page page--accueil">

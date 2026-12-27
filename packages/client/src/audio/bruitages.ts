@@ -1,7 +1,7 @@
 /**
  * Les bruitages de Puzzlotom.
  *
- * Quatre, pas davantage : un puzzle se joue une heure, et un son qu'on entend
+ * Cinq, pas davantage : un puzzle se joue une heure, et un son qu'on entend
  * cinq cents fois doit être court, mat, et n'avoir aucune couleur. Tout ce qui
  * chante ici finirait par fatiguer.
  *
@@ -98,6 +98,11 @@ function poserSouffle(quand: number, duree: number, volume: number, de: number, 
 export function toc(): void {
   jouerNotes([{ hz: 180, quand: 0, duree: 0.09, volume: 0.12, forme: 'sine' }]);
   jouerSouffle(0, 0.07, 0.06, 900, 200);
+}
+
+/** Au téléphone — la pièce se décolle de la réserve : un frottement, à peine. */
+export function prise(): void {
+  jouerSouffle(0, 0.05, 0.045, 1600, 700);
 }
 
 /** Geste 1 — la découpe, un souffle qui s'ouvre en montant. Une fois par partie. */

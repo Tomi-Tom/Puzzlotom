@@ -19,6 +19,8 @@ import { leaveTable, replayTable } from '../lib/actions.js';
 import { loadImage } from '../lib/image.js';
 import { useQualite } from '../lib/qualite/index.js';
 import { useStore } from '../lib/store.js';
+import { usePoche } from '../poche/ecran.js';
+import { TablePoche } from '../poche/TablePoche.js';
 import { formatDuration, nextPieceCount, summarize } from '../lib/summary.js';
 
 /**
@@ -32,6 +34,7 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
   const setImage = useStore((state) => state.setImage);
   const playerId = useStore((state) => state.playerId);
   const { mouvement } = useQualite();
+  const poche = usePoche();
   /**
    * Geste 7 — le couvercle.
    *
@@ -91,6 +94,10 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
 
   return (
     <div className={`table${solved ? ' table--finie' : ''}`}>
+      {/* Au téléphone, une autre composition : le cadre et la réserve. Le
+          final et l'écran de fin, plus bas, restent communs. */}
+      {poche !== 'non' && <TablePoche room={room} game={game} poche={poche} />}
+      {poche === 'non' && (
       <header className="table-bar">
         <div className="row table-bar-gauche">
           {/* En haut à gauche, comme dans toute la collection : c'est la
@@ -162,7 +169,9 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
           <BoutonSon />
         </div>
       </header>
+      )}
 
+      {poche === 'non' && (
       <div className="table-lumineuse">
         {image === null ? (
           <p className="waiting">Préparation de l’image…</p>
@@ -170,8 +179,9 @@ export function Table({ room, game }: { room: RoomView; game: GameView }): JSX.E
           <Board room={room} game={game} />
         )}
       </div>
+      )}
 
-      {room.image !== null && (
+      {poche === 'non' && room.image !== null && (
         <button
           type="button"
           data-testid="board-lid"

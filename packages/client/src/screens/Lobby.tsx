@@ -25,10 +25,13 @@ import { leaveTable, sendImage, startGame, updateOptions } from '../lib/actions.
 import { prepareImage } from '../lib/image.js';
 import { invitationLink } from '../lib/router.js';
 import { useStore } from '../lib/store.js';
+import { usePoche } from '../poche/ecran.js';
+import { SalonPoche } from '../poche/SalonPoche.js';
 
 export function Lobby({ room }: { room: RoomView }): JSX.Element {
   const playerId = useStore((state) => state.playerId);
   const pushNotice = useStore((state) => state.pushNotice);
+  const poche = usePoche();
   const isHost = room.players.find((player) => player.id === playerId)?.isHost === true;
   const link = invitationLink(room.code, location.origin);
 
@@ -79,6 +82,18 @@ export function Lobby({ room }: { room: RoomView }): JSX.Element {
       pushNotice(`Lien : ${link}`);
     }
   };
+
+  if (poche !== 'non') {
+    return (
+      <SalonPoche
+        room={room}
+        playerId={playerId}
+        isHost={isHost}
+        grid={grid}
+        onFichier={(file) => void take(file)}
+      />
+    );
+  }
 
   return (
     <div className="page page--salon">

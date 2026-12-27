@@ -1,0 +1,1750 @@
+/**
+ * Le téléphone.
+ *
+ * Cette feuille ne tasse pas la page du PC : elle habille des composants qui
+ * n'existent qu'ici (`src/poche/`). Les seules règles qui touchent un élément
+ * partagé sont sous `:root[data-poche]`, posé par `ecran.ts`.
+ *
+ * Trois repères :
+ * - ce qui se touche fait 44 px au moins, et l'action principale 60 ;
+ * - tout tient dans la hauteur visible (`dvh`), sans défiler ;
+ * - la matière est celle du labo : enseigne au néon, bac émaillé, minuterie
+ *   phosphorescente, étiquettes en relief, ruban de masquage.
+ */
+
+/* --- Le commun ----------------------------------------------------------- */
+
+.icone {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rond {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(26 12 11 / 0.82);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+  color: var(--encre);
+  cursor: pointer;
+}
+
+.rond svg:not(.icone) {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.rond:active,
+.ap-second:active,
+.tp-etaler:active,
+.carnet-code:active,
+.ap-code:active {
+  filter: brightness(1.35);
+}
+
+/* --- L'accueil et le salon ----------------------------------------------- */
+
+.ap {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100dvh;
+  padding: calc(6px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
+    calc(12px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  overflow: hidden;
+  color: var(--encre);
+  font-family: var(--cond);
+}
+
+.ap-barre {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.ap-barre .rond {
+  margin-left: auto;
+}
+
+/* L'enseigne, réduite à son tube : le nom allumé, sans caisson. */
+.ap-enseigne {
+  flex: none;
+  text-align: center;
+}
+
+.ap-enseigne .enseigne-titre {
+  font-size: clamp(2.9rem, 15vw, 3.9rem);
+  line-height: 0.95;
+}
+
+.ap-enseigne p {
+  margin: 4px 0 0;
+  font: 500 15px / 1.2 var(--cond);
+  color: #ffd9cc;
+}
+
+/* Le bac prend ce qui reste : c'est la photo qui donne envie. */
+.ap-bac {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 8px 2px 4px;
+}
+
+.ap-bac .bac {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 20px;
+  transform: rotate(-0.7deg);
+  box-shadow:
+    0 14px 28px rgb(0 0 0 / 0.6),
+    0 4px 0 #6d625c,
+    inset 0 0 0 3px rgb(255 255 255 / 0.35);
+}
+
+.ap-bac .bac-cuve,
+.ap-bac .bac-liquide {
+  inset: 9px;
+  border-radius: 13px;
+}
+
+.ap-bac .bac-cuve {
+  background: linear-gradient(180deg, #3a2622, #251512);
+  box-shadow: inset 0 6px 16px rgb(0 0 0 / 0.6);
+}
+
+.ap-bac .tirage {
+  left: 12px;
+  right: 12px;
+  top: 16px;
+  bottom: 12px;
+  width: auto;
+  height: auto;
+  padding: 7px;
+  transform: rotate(1deg);
+}
+
+/* La photo est posée à ses proportions, son papier autour d'elle. */
+.ap-bac--pleine .tirage,
+.ap--salon .ap-bac .tirage:not(.tirage--vierge) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.ap-bac .tirage .tirage-img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 7px;
+  background: var(--papier);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.45);
+}
+
+.ap-bac .drop-cta {
+  position: relative;
+  gap: 4px;
+}
+
+.ap-bac .drop-cta .icone {
+  width: 44px;
+  height: 44px;
+  stroke-width: 1.4;
+  color: var(--inact);
+}
+
+.ap-bac .drop-text {
+  font-size: clamp(2rem, 10vw, 2.6rem);
+}
+
+.ap-bac .bac-scotch {
+  left: 50%;
+  top: -9px;
+  padding: 5px 14px 1px;
+  transform: translateX(-50%) rotate(-2deg);
+  font-size: 21px;
+}
+
+.ap-bac .bac-pinces {
+  display: none;
+}
+
+.ap-bac-touche {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+}
+
+.ap-film {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  display: flex;
+  gap: 5px;
+  padding: 5px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: #141110;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.6);
+}
+
+.ap-film button {
+  width: 62px;
+  height: 46px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: #2b2523;
+}
+
+.ap-film button[aria-pressed='true'] {
+  outline: 3px solid var(--gras);
+}
+
+.ap-film img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ap-reglages {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ap .ruban {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 48px;
+  padding: 9px 18px 5px;
+  transform: rotate(0.6deg);
+}
+
+.ap .ruban small {
+  flex: none;
+  font-size: 15px;
+}
+
+.ap .ruban input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  font-size: 30px;
+  line-height: 34px;
+}
+
+.ap-comptes p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 2px 6px;
+  font: 600 15px / 1 var(--cond);
+  color: #f1dcd4;
+}
+
+.ap-comptes p b {
+  color: #fff;
+}
+
+/* La réglette de la minuterie : chiffres phosphorescents, aiguille rouge. */
+.comptes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  height: 52px;
+  margin: 0 -8px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #060606, #1a1a1a);
+  box-shadow:
+    inset 0 0 0 2px #444,
+    0 8px 16px rgb(0 0 0 / 0.5);
+}
+
+.comptes button {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #d8f0c8;
+  font: 700 18px / 1 var(--led);
+  text-shadow: 0 0 6px rgb(160 255 120 / 0.5);
+  cursor: pointer;
+}
+
+.comptes button[aria-pressed='true'] {
+  color: #fff4ec;
+  text-shadow: none;
+}
+
+.comptes button:disabled:not([aria-pressed='true']) {
+  color: #8a9a80;
+  text-shadow: none;
+}
+
+.comptes-aiguille {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--n));
+  transform: translateX(calc(var(--i) * 100%));
+  border-radius: 9px;
+  background: radial-gradient(ellipse at 50% 20%, #ff6a50, #b8241a 70%);
+  box-shadow:
+    0 0 14px rgb(255 74 54 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+  transition: transform 0.28s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+
+.ap-actions {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  padding-bottom: 5px;
+}
+
+.ap .ouvrir,
+.feuille .ouvrir {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font: 700 21px / 1.05 var(--cond);
+}
+
+.ap-second {
+  flex: none;
+  min-height: 60px;
+  max-width: 34%;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #3a3a3a, #1d1d1d);
+  box-shadow:
+    inset 0 0 0 1px #565656,
+    0 6px 0 #0c0c0c;
+  color: #f1e9e4;
+  font: 600 16px / 1.1 var(--cond);
+}
+
+/* Arrivé par une invitation : le code en relief, à la place du bac. */
+.ap-invite {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 0;
+  color: var(--encre-mid);
+  font: 500 15px / 1.2 var(--cond);
+}
+
+.ap-invite p {
+  margin: 0;
+  font: 400 34px / 1 var(--crayon);
+  color: var(--encre);
+}
+
+.dymo {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ffd84a, var(--gras) 55%, #d9a91c);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.55);
+  color: #1b1206;
+}
+
+.dymo b {
+  width: 46px;
+  font: 700 44px / 1.1 var(--led);
+  text-align: center;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.45);
+}
+
+.dymo b.suivante {
+  border-radius: 3px;
+  background: rgb(27 18 6 / 0.16);
+}
+
+.etiqueteuse {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.etiqueteuse-haut {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.etiqueteuse-haut .dymo {
+  flex: 1;
+  justify-content: center;
+}
+
+.etiqueteuse-effacer {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  border: 0;
+  border-radius: 10px;
+  background: #3a2a28;
+  color: var(--encre);
+}
+
+.etiqueteuse-effacer:disabled {
+  opacity: 0.5;
+}
+
+.etiqueteuse-touches {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.etiqueteuse-touches button {
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #4a4441, #2b2624);
+  box-shadow:
+    0 3px 0 #120d0c,
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+  color: #fff4ec;
+  font: 600 22px / 1 var(--led);
+}
+
+.etiqueteuse-touches button:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.etiqueteuse-touches button:disabled {
+  color: #b9aaa3;
+}
+
+.ap-aide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding-left: 1.4em;
+  font: 500 17px / 1.35 var(--cond);
+  list-style: decimal;
+}
+
+.ap-aide b {
+  color: var(--gras);
+}
+
+.feuille h3 {
+  margin: 18px 0 4px;
+  font: 400 26px / 1 var(--crayon);
+}
+
+.feuille p {
+  margin: 0 0 14px;
+  font: 500 16px / 1.4 var(--cond);
+  color: var(--encre-mid);
+}
+
+.feuille .etiqueteuse p {
+  margin: 0;
+  color: #1b1206;
+}
+
+.feuille .signature {
+  margin: 0;
+  padding: 12px 0;
+  font-size: 15px;
+}
+
+/* Le salon. */
+.ap-code,
+.carnet-code {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 12px 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #2a2a2a, #151515);
+  box-shadow:
+    0 10px 20px rgb(0 0 0 / 0.5),
+    inset 0 0 0 2px #3a3a3a;
+  color: var(--encre);
+  text-align: left;
+}
+
+.ap-code small,
+.carnet-code small {
+  display: block;
+  font: 600 14px / 1 var(--cond);
+  color: #c3b4ae;
+}
+
+.ap-code .code,
+.carnet-code b {
+  display: block;
+  padding: 0;
+  margin-top: 4px;
+  font: 400 46px / 1 var(--led);
+  letter-spacing: 0.14em;
+  color: #ff6a50;
+  text-shadow: 0 0 10px rgb(255 74 54 / 0.7);
+}
+
+.carnet-code b {
+  font-size: 34px;
+}
+
+.carnet-inviter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--ruban);
+  color: var(--encre-ruban);
+  font: 700 17px / 1 var(--cond);
+}
+
+.ap-fil {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: row;
+  gap: 8px;
+  margin: 0 -14px;
+  padding: 12px 14px 4px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.ap-fil::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 200%;
+  height: 2px;
+  background: #5b4038;
+}
+
+.ap-fil li {
+  position: relative;
+  flex: none;
+  min-width: 92px;
+  max-width: 150px;
+  padding: 7px 10px 6px;
+  border-left: 6px solid var(--c);
+  background: var(--papier);
+  box-shadow: 0 5px 10px rgb(0 0 0 / 0.5);
+  color: #5b4a44;
+  font: 600 14px / 1.1 var(--cond);
+}
+
+.ap-fil li::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 6px);
+  top: -9px;
+  width: 11px;
+  height: 18px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #b9925e, #e1c08d 50%, #a07a49);
+}
+
+.ap-fil b {
+  display: block;
+  overflow: hidden;
+  font: 400 25px / 1 var(--crayon);
+  color: var(--encre-ruban);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Petits écrans : on rogne le décor, jamais les cibles. */
+@media (max-height: 620px) and (orientation: portrait) {
+  .ap {
+    gap: 7px;
+  }
+
+  .ap-enseigne .enseigne-titre {
+    font-size: 2.6rem;
+  }
+
+  .ap-bac .drop-cta .icone {
+    width: 30px;
+    height: 30px;
+  }
+
+  .ap .ouvrir,
+  .ap-second {
+    min-height: 56px;
+  }
+
+  .ap-code .code {
+    font-size: 36px;
+  }
+}
+
+
+/* Couché : la photo à gauche, les réglages sous le pouce droit. */
+:root[data-poche='couche'] .ap {
+  display: grid;
+  grid-template: auto 1fr auto auto / minmax(0, 1fr) minmax(300px, 46%);
+  grid-template-areas: 'bac barre' 'bac titre' 'bac reglages' 'bac actions';
+  gap: 8px 22px;
+}
+
+:root[data-poche='couche'] .ap-barre {
+  grid-area: barre;
+}
+
+:root[data-poche='couche'] .ap-enseigne {
+  grid-area: titre;
+  align-self: center;
+}
+
+:root[data-poche='couche'] .ap-enseigne .enseigne-titre {
+  font-size: 2.8rem;
+}
+
+:root[data-poche='couche'] .ap-bac,
+:root[data-poche='couche'] .ap-invite {
+  grid-area: bac;
+  height: auto;
+}
+
+:root[data-poche='couche'] .ap-reglages {
+  grid-area: reglages;
+}
+
+:root[data-poche='couche'] .ap-actions {
+  grid-area: actions;
+}
+
+:root[data-poche='couche'] .ap--salon {
+  grid-template: auto auto 1fr auto auto / minmax(0, 1fr) minmax(300px, 46%);
+  grid-template-areas: 'bac barre' 'bac code' 'bac fil' 'bac reglages' 'bac actions';
+}
+
+:root[data-poche='couche'] .ap-code {
+  grid-area: code;
+  padding-block: 6px;
+}
+
+:root[data-poche='couche'] .ap-code .code {
+  font-size: 34px;
+}
+
+:root[data-poche='couche'] .ap-fil {
+  grid-area: fil;
+  align-self: start;
+  margin: 0;
+}
+
+:root[data-poche='couche'] .etiqueteuse {
+  gap: 8px;
+}
+
+:root[data-poche='couche'] .etiqueteuse-touches {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+:root[data-poche='couche'] .etiqueteuse-touches button {
+  height: 44px;
+}
+
+:root[data-poche='couche'] .etiqueteuse .ouvrir {
+  min-height: 52px;
+}
+
+:root[data-poche='couche'] .etiqueteuse .dymo {
+  padding-block: 2px;
+}
+
+/* --- La feuille qui monte ------------------------------------------------ */
+
+.feuille-fond {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(8 2 2 / 0.66);
+  animation: fade 160ms ease both;
+}
+
+.feuille {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top));
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(180deg, #3a1a16, #1f0d0b 60%);
+  box-shadow:
+    0 -14px 40px rgb(0 0 0 / 0.6),
+    inset 0 1px 0 rgb(255 220 210 / 0.25);
+  color: var(--encre);
+  outline: none;
+  animation: monte 240ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes monte {
+  from {
+    transform: translateY(60%);
+  }
+}
+
+.feuille-tete {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 6px 18px;
+}
+
+.feuille-tete h2 {
+  margin: 0;
+  font: 400 32px / 1 var(--crayon);
+}
+
+.feuille-corps {
+  overflow-y: auto;
+  padding: 6px 16px calc(18px + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+
+.carnet-joueurs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carnet-joueurs li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px 4px;
+  border-left: 7px solid var(--c);
+  background: var(--papier);
+  color: #5b4a44;
+  font: 600 15px / 1.2 var(--cond);
+}
+
+.carnet-joueurs b {
+  overflow: hidden;
+  font: 400 25px / 1.1 var(--crayon);
+  color: var(--encre-ruban);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carnet-joueurs span {
+  flex: none;
+}
+
+.carnet-aides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.carnet-aides button,
+.carnet-vue button,
+.carnet-rendu,
+.carnet-quitter {
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(10 3 3 / 0.5);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+  color: var(--encre);
+  font: 600 16px / 1.2 var(--cond);
+}
+
+.carnet-aides button {
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.carnet-aides b {
+  display: block;
+  font-size: 18px;
+}
+
+.carnet-aides span {
+  font: 500 14px / 1.25 var(--cond);
+  color: var(--encre-mid);
+}
+
+.carnet-aides button[aria-pressed='true'] {
+  background: var(--ruban);
+  box-shadow: inset 0 0 0 3px var(--gras);
+  color: var(--encre-ruban);
+}
+
+.carnet-aides button[aria-pressed='true'] b::before {
+  content: '✓ ';
+}
+
+.carnet-aides button[aria-pressed='true'] span {
+  color: #4a3630;
+}
+
+.carnet-vue {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.carnet-rendu {
+  justify-content: center;
+  width: 100%;
+}
+
+.carnet-quitter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.carnet-quitter.sur {
+  background: var(--inact);
+  color: #fff4ec;
+}
+
+/* --- La table ------------------------------------------------------------- */
+
+.tp {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--encre);
+  font-family: var(--cond);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.tp-barre {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: calc(4px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 4px
+    calc(8px + env(safe-area-inset-left));
+}
+
+.tp-barre .arcade-lien {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+
+.tp-barre .arcade-lien-mot {
+  display: none;
+}
+
+/* La minuterie du labo : les pièces d'abord, le temps ensuite, et la jauge
+   derrière les chiffres. */
+.tp-led {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 10px 12px 8px;
+  border-radius: 9px;
+  background: #0a0303;
+  box-shadow: inset 0 0 0 2px #3a3a3a;
+  font-family: var(--led);
+  white-space: nowrap;
+}
+
+.tp-led-fond {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgb(194 39 29 / 0.35), rgb(194 39 29 / 0.75));
+  transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.tp-led .progress-text {
+  position: relative;
+  color: #fff0ea;
+  font: 400 21px / 1 var(--led);
+}
+
+.tp-temps {
+  position: relative;
+  color: #ffb2a2;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-qui {
+  display: flex;
+  flex: none;
+  margin: 0;
+  padding: 0 0 0 6px;
+  list-style: none;
+}
+
+.tp-qui li {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  margin-left: -6px;
+  border: 3px solid var(--c);
+  border-radius: 50%;
+  background: var(--papier);
+  color: var(--encre-ruban);
+  font: 700 14px / 1 var(--cond);
+}
+
+.tp-qui .absent {
+  border-style: dashed;
+  opacity: 0.65;
+}
+
+.tp-verre {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, #fffdf8, #f1ede5 55%, #ddd6c9);
+  box-shadow:
+    inset 0 3px 0 #a7abae,
+    inset 0 -3px 0 #8b9094;
+  touch-action: none;
+}
+
+.monde {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+/* Seulement pendant un geste : gardée en permanence, cette ligne figerait la
+   netteté des pièces à l'échelle de départ. */
+.monde--bouge {
+  will-change: transform;
+}
+
+.monde > .board-frame {
+  left: 0;
+  top: 0;
+}
+
+.posees,
+.monde-calque,
+.monde-entiere {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.monde-calque,
+.monde-entiere {
+  width: var(--fw);
+  height: var(--fh);
+  background: var(--photo) 0 0 / 100% 100% no-repeat;
+}
+
+.monde-calque {
+  opacity: 0.26;
+  filter: grayscale(0.4);
+}
+
+.monde-entiere {
+  z-index: 200;
+  animation: decoupeReveal 1.2s ease forwards;
+}
+
+.monde-trame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.monde-trame path {
+  fill: rgb(60 30 20 / 0.04);
+  stroke: rgb(70 35 25 / 0.55);
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+}
+
+.monde-halo {
+  position: absolute;
+  z-index: 2;
+  background: var(--gras);
+  opacity: 0.18;
+  animation: haloRespire 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* La case que la pièce va prendre si l'on lâche maintenant. */
+.visee {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 3px #1d0f0c,
+    0 0 0 6px var(--gras);
+  pointer-events: none;
+  transition: opacity 120ms linear;
+}
+
+.visee--prise {
+  box-shadow: 0 0 0 3px rgb(29 15 12 / 0.5);
+}
+
+.monde-bloc {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.morceau {
+  position: absolute;
+  pointer-events: none;
+}
+
+.morceau::before,
+.morceau::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--clip);
+}
+
+.morceau::before {
+  background: rgb(60 30 20 / 0.26);
+  transform: translate(2px, 3px);
+}
+
+.morceau::after {
+  background: #c9c0b0;
+  transform: translate(1.2px, 1.4px);
+}
+
+.monde-bloc,
+.reserve-dessin,
+.main {
+  /* Son propre empilement : la tranche et l'ombre passent sous la face sans
+     passer sous le verre. */
+  isolation: isolate;
+}
+
+.morceau .piece-face {
+  clip-path: var(--clip);
+  background-image: var(--photo);
+  background-position: var(--fx) var(--fy);
+  background-size: var(--fw) var(--fh);
+}
+
+.morceau.piece--border-hint::after {
+  background: var(--gras);
+  transform: translate(3px, 3px);
+}
+
+.morceau.piece--held::after {
+  background: var(--held-color);
+  transform: translate(3px, 3px);
+}
+
+.morceau.piece--lifted::before {
+  background: rgb(40 15 10 / 0.32);
+  transform: translate(9px, 14px);
+}
+
+.morceau.piece--lifted .piece-face {
+  transform: none;
+}
+
+[data-palier='bas'] .morceau:not(.piece--lifted)::before {
+  display: none;
+}
+
+.monde-bloc--choisi {
+  z-index: 20 !important;
+  filter: drop-shadow(0 0 3px #1d0f0c) drop-shadow(0 0 8px var(--gras));
+}
+
+.eclat {
+  position: absolute;
+  z-index: 30;
+  background: #fffbe8;
+  pointer-events: none;
+  animation: eclat 500ms ease-out both;
+}
+
+@keyframes eclat {
+  0% {
+    opacity: 0.95;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.tp-verre--derniere .board-frame {
+  box-shadow:
+    inset 0 0 0 4px var(--gras),
+    inset 0 0 50px -8px var(--gras);
+}
+
+.main {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  visibility: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.tp-consigne {
+  position: absolute;
+  left: 12px;
+  bottom: 16px;
+  margin: 0;
+  padding: 9px 14px 6px;
+  transform: rotate(-1deg);
+  background: #efe5c8;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.35);
+  color: var(--encre-ruban);
+  font: 400 23px / 1 var(--crayon);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tp-coupure {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 28px;
+  background: radial-gradient(ellipse at 50% 50%, rgb(60 10 6 / 0.82), rgb(12 3 3 / 0.94));
+  color: #ffd9cc;
+  font: 500 17px / 1.35 var(--cond);
+  text-align: center;
+  animation: fade 300ms ease both;
+}
+
+.tp-coupure b {
+  font: 400 38px / 1 var(--crayon);
+  color: #fff3e8;
+}
+
+/* --- La réserve ----------------------------------------------------------- */
+
+.tp-reserve {
+  flex: none;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+
+.tp--coupee .tp-reserve {
+  filter: brightness(0.45);
+}
+
+.tp-tete {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px calc(10px + env(safe-area-inset-right)) 7px calc(10px + env(safe-area-inset-left));
+}
+
+.tp-photo {
+  flex: none;
+  width: 60px;
+  height: 46px;
+  border: 4px solid var(--papier);
+  border-radius: 2px;
+  background: var(--photo) center / cover no-repeat;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.6);
+  transform: rotate(-3deg);
+  touch-action: none;
+}
+
+.tp-photo.on {
+  outline: 3px solid var(--gras);
+}
+
+.tp-tris {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  overflow: hidden;
+  border-radius: 11px;
+  background: rgb(10 3 3 / 0.6);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+}
+
+.tp-tris button {
+  min-width: 0;
+  height: 46px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--encre-mid);
+  font: 600 16px / 1 var(--cond);
+}
+
+.tp-tris button[aria-pressed='true'] {
+  border-radius: 11px;
+  background: var(--ruban);
+  color: var(--encre-ruban);
+  font-weight: 700;
+}
+
+.tp-etaler,
+.tp-loupe,
+.tp-tri {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: rgb(10 3 3 / 0.6);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
+  color: var(--encre);
+}
+
+.tp-loupe.on {
+  background: var(--ruban);
+  color: var(--encre-ruban);
+}
+
+.tp-etaler .icone {
+  width: 20px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+.tp-etaler b {
+  font: 700 16px / 1 var(--cond);
+}
+
+.tp-tri {
+  color: var(--encre);
+  font: 700 15px / 1.05 var(--cond);
+}
+
+.tp-tri small {
+  font: 500 14px / 1 var(--cond);
+  color: var(--encre-mid);
+}
+
+.reserve {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.reserve::-webkit-scrollbar {
+  display: none;
+}
+
+/* Le long : le navigateur fait défiler. En travers : la pièce est à nous. */
+.reserve--x {
+  height: calc(var(--lignes) * var(--pas));
+  padding: 0 calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left));
+  touch-action: pan-x;
+}
+
+.reserve--y {
+  touch-action: pan-y;
+}
+
+.reserve-long {
+  position: relative;
+  touch-action: inherit;
+}
+
+.reserve-piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 66px;
+  height: 66px;
+  margin: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  /* Un carreau de verre sur fond clair : une photo sombre reste lisible. */
+  background: #cfc7b8;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.4),
+    0 2px 5px rgb(0 0 0 / 0.45);
+  touch-action: inherit;
+  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: tombe 340ms cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+  animation-delay: calc(min(var(--i), 14) * 16ms);
+}
+
+@keyframes tombe {
+  from {
+    opacity: 0;
+    translate: 0 -40px;
+  }
+}
+
+.reserve-dessin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+}
+
+.reserve-piece--choisie {
+  background: #fff6d6;
+  box-shadow:
+    0 0 0 3px #1d0f0c,
+    0 0 0 6px var(--gras);
+  z-index: 2;
+}
+
+.reserve-piece--partie {
+  background: rgb(207 199 184 / 0.25);
+}
+
+.reserve-piece--partie .reserve-dessin {
+  opacity: 0;
+}
+
+.reserve-compte {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  min-width: 20px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: var(--encre-ruban);
+  color: #fff4ec;
+  font: 700 14px / 1.1 var(--cond);
+}
+
+.tp-vide {
+  display: grid;
+  place-items: center;
+  height: calc(var(--lignes) * var(--pas));
+  margin: 0;
+  padding: 0 20px;
+  color: var(--encre-mid);
+  font: 400 24px / 1.1 var(--crayon);
+  text-align: center;
+}
+
+/* La photo, tenue devant les yeux : le verre dessous, la réserve libre. */
+.tp-regard {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: calc(60px + env(safe-area-inset-top)) 14px calc(80px + env(safe-area-inset-bottom));
+  background: rgb(12 3 3 / 0.8);
+  animation: fade 120ms ease both;
+}
+
+.tp-regard img {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  padding: 9px;
+  background: var(--papier);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.7);
+  pointer-events: none;
+}
+
+/* La réserve étalée. */
+.tp-etale {
+  position: fixed;
+  inset: 0;
+  z-index: 52;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right))
+    calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+  background: linear-gradient(180deg, #2c1310, #150807);
+  animation: monte 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.tp-etale header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tp-etale h2 {
+  margin: 0;
+  font: 400 32px / 1 var(--crayon);
+}
+
+.tp-etale h2 small {
+  font: 500 16px / 1 var(--cond);
+  color: var(--encre-mid);
+}
+
+.tp-etale .reserve {
+  flex: 1;
+  min-height: 0;
+}
+
+.tp-etale .reserve-long {
+  margin: 0 auto;
+}
+
+.tp-etale .tp-tris {
+  flex: none;
+}
+
+/* Couché : la barre devient un montant à gauche, la réserve une colonne à
+   droite, et le cadre a toute la hauteur. */
+.tp--couche {
+  flex-direction: row;
+}
+
+.tp--couche .tp-barre {
+  flex-direction: column;
+  width: calc(64px + env(safe-area-inset-left));
+  padding: calc(6px + env(safe-area-inset-top)) 6px calc(6px + env(safe-area-inset-bottom))
+    calc(6px + env(safe-area-inset-left));
+}
+
+.tp--couche .tp-led {
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 8px 2px 6px;
+}
+
+.tp--couche .tp-led .progress-text {
+  font-size: 16px;
+  letter-spacing: -0.05em;
+  text-align: center;
+  white-space: normal;
+}
+
+.tp--couche .tp-temps {
+  font-size: 15px;
+}
+
+.tp--couche .tp-qui {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.tp--couche .tp-barre .arcade-son {
+  margin-top: auto;
+}
+
+.tp--couche .tp-reserve {
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--lignes) * var(--pas) + 16px + env(safe-area-inset-right));
+  padding: 0 calc(8px + env(safe-area-inset-right)) 0 8px;
+}
+
+.tp--couche .tp-tete {
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 0;
+}
+
+.tp--couche .tp-photo {
+  width: 48px;
+}
+
+.tp--couche .tp-tri {
+  flex: 1 1 54px;
+  min-width: 54px;
+}
+
+.tp--couche .tp-tete {
+  flex-wrap: wrap;
+}
+
+.tp--couche .tp-tete .tp-etaler,
+.tp--couche .tp-tete .tp-loupe {
+  min-width: 44px;
+}
+
+.tp--couche .tp-reserve .reserve {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tp--couche .tp-regard {
+  padding: 14px 230px 14px 80px;
+}
+
+@media (max-width: 340px) {
+  .tp-tete {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+
+  .tp-photo {
+    width: 48px;
+  }
+
+  .tp-etaler,
+  .tp-loupe {
+    min-width: 44px;
+  }
+
+  .tp-tris button {
+    font-size: 15px;
+  }
+
+  .ap .ouvrir {
+    font-size: 19px;
+  }
+
+  .etiqueteuse-touches {
+    gap: 4px;
+  }
+
+  .dymo b {
+    width: 40px;
+  }
+}
+
+/* --- Les éléments partagés avec le PC ------------------------------------ */
+
+:root[data-poche],
+:root[data-poche] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Le halo de la lampe, à l'échelle de l'écran qu'on a. */
+:root[data-poche] .labo-halo {
+  background: radial-gradient(circle at 78% -4%, rgb(255 60 40 / 0.42), rgb(194 39 29 / 0.16) 42%, transparent 78%);
+}
+
+/* Les avis en haut : en bas, ils couvriraient la réserve et le bouton. */
+:root[data-poche] .notices {
+  inset: calc(56px + env(safe-area-inset-top)) 12px auto;
+}
+
+:root[data-poche] .notice {
+  padding: 10px 16px;
+  font-size: 16px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
+}
+
+/* La coupure a son propre écran sur la table ; ailleurs, un bandeau lisible. */
+:root[data-poche] .offline {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+:root[data-poche] .table:not(.table--finie) ~ .offline {
+  display: none;
+}
+
+/* Le final : la pellicule à la taille de l'écran, pas de la scène du PC. */
+:root[data-poche] .tf {
+  --u: min(calc(100vw / 900), calc(33dvh / 720));
+}
+
+:root[data-poche='couche'] .tf {
+  --u: calc(100dvh / 900);
+}
+
+:root[data-poche] .table:has(> .arcade-fin) .tf-secousse {
+  transform: translateY(calc(env(safe-area-inset-top) + 14px + 360 * var(--u) - 50dvh));
+}
+
+:root[data-poche] .table > .arcade-fin {
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent 38%, rgb(10 3 3 / 0.88) 56%);
+}
+
+:root[data-poche] .table > .arcade-fin .arcade-fin-lignes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 18px;
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.4;
+  opacity: 1;
+}
+
+:root[data-poche] .arcade-fin-lignes li:first-child {
+  width: 100%;
+}
+
+/* Au plus près de la pellicule, sans la couvrir ; et si l'écran est trop
+   petit, tout reste atteignable en faisant défiler. */
+:root[data-poche='debout'] .table > .arcade-fin {
+  justify-content: flex-start;
+}
+
+:root[data-poche='debout'] .table > .arcade-fin .arcade-fin-verdict {
+  margin-top: auto;
+}
+
+:root[data-poche] .table > .arcade-fin .arcade-fin-verdict {
+  font-size: 2.5rem;
+}
+
+:root[data-poche] .fin-rejeu {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+:root[data-poche] .fin-rejeu .btn {
+  min-height: 48px;
+  font-size: 18px;
+}
+
+:root[data-poche] .fin-rejeu .btn--primary {
+  min-height: 60px;
+  border-radius: 14px;
+  font-size: 21px;
+}
+
+:root[data-poche] .table > .arcade-fin .arcade-fin-actions {
+  gap: 6px;
+  margin-top: 14px;
+}
+
+:root[data-poche] .arcade-fin-action,
+:root[data-poche] .arcade-fin-actions .arcade-lien {
+  padding: 0 11px;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+:root[data-poche] .table > .arcade-fin .arcade-fin-pied {
+  margin-top: 10px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
+
+:root[data-poche] .arcade-fin-pied a {
+  padding: 14px 6px;
+}
+
+:root[data-poche='couche'] .table:has(> .arcade-fin) .tf-secousse {
+  transform: translateX(-24vw);
+}
+
+:root[data-poche='couche'] .table > .arcade-fin {
+  left: 50%;
+  justify-content: center;
+  background: linear-gradient(90deg, transparent, rgb(10 3 3 / 0.88) 14%);
+}
+
+[data-mouvement='reduit'] :is(.feuille, .feuille-fond, .tp-etale, .tp-regard, .reserve-piece, .monde-halo, .eclat, .monde-entiere, .tp-coupure) {
+  animation: none !important;
+}
+
+[data-mouvement='reduit'] :is(.comptes-aiguille, .reserve-piece, .tp-led-fond, .visee) {
+  transition: none !important;
+}
+
+[data-mouvement='reduit'] :is(.eclat, .monde-entiere) {
+  display: none;
+}
+
+[data-mouvement='reduit'] .monde-halo {
+  opacity: 0.24;
+}
